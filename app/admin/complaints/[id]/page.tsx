@@ -1,0 +1,103 @@
+import { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { Complaint, Profile } from "@/types/database.types";
+import { AdminComplaintManageClient } from "@/components/admin/AdminComplaintManageClient";
+import { Button } from "@/components/ui/Button";
+import { AlertCircle } from "lucide-react";
+
+interface AdminComplaintDetailPageProps {
+  params: {
+    id: string;
+  };
+}
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: AdminComplaintDetailPageProps): Promise<Metadata> {
+  const supabase = createClient();
+  const { data } = await supabase
+    .from("complaints")
+    .select("title")
+    .eq("id", params.id)
+    .single();
+
+  const complaint = data as { title?: string } | null;
+
+  return {
+    title: complaint?.title
+      ? `Manage: ${complaint.title} | Admin Portal`
+      : "Manage Complaint | Admin Portal",
+    description: "Update complaint status and provide official administrator remarks.",
+  };
+}
+
+export default async function AdminComplaintDetailPage({
+  params,
+}: AdminComplaintDetailPageProps) {
+  const supabase = createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect(`/login?redirect=/admin/complaints/${params.id}`);
+  }
+
+  // Verify administrator role
+  const { data: profileData } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .single();
+
+  const profile = profileData as Profile | null;
+
+  if (profile?.role !== "admin") {
+    redirect("/dashboard?error=unauthorized");
+  }
+
+  // Fetch the complaint with the reporting citizen's profile
+  const { data: complaint, error } = await supabase
+    .from("complaints")
+    .select("*, profiles(*)")
+    .eq("id", params.id)
+    .single();
+
+  if (error || !complaint) {
+    return (
+      <div className="flex-1 py-16 bg-cream flex items-center justify-center px-4">
+        <div className="max-w-md w-full bg-white p-8 rounded-3xl border border-beige-soft/90 text-center space-y-4 shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 mx-auto flex items-center justify-center">
+            <AlertCircle className="w-7 h-7" />
+          </div>
+          <h1 className="text-xl font-bold text-brand-text">
+            Complaint Not Found
+          </h1>
+          <p className="text-sm text-brand-secondary">
+            This waste report could not be found or has been removed.
+          </p>
+          <div className="pt-2">
+            <Link href="/admin">
+              <Button variant="primary" size="sm">
+                Return to Admin Dashboard
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 py-8 sm:py-12 bg-cream">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <AdminComplaintManageClient initialComplaint={complaint as Complaint} />
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,430 @@
+"use client";
+
+import * as React from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
+import Image from "next/image";
+import {
+  complaintSchema,
+  ComplaintFormData,
+  WASTE_CATEGORIES,
+} from "@/lib/validations/complaint";
+import { createClient } from "@/lib/supabase/client";
+import { Input } from "@/components/ui/Input";
+import { Textarea } from "@/components/ui/Textarea";
+import { Select } from "@/components/ui/Select";
+import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
+import { InlineAlert } from "@/components/ui/InlineAlert";
+import {
+  UploadCloud,
+  X,
+  FileCheck,
+  AlertCircle,
+  ArrowRight,
+  Send,
+  HelpCircle,
+} from "lucide-react";
+
+export function ComplaintForm() {
+  const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
+  const [fileError, setFileError] = React.useState<string | null>(null);
+
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = React.useState(false);
+  const [pendingFormData, setPendingFormData] =
+    React.useState<ComplaintFormData | null>(null);
+
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [createdComplaintId, setCreatedComplaintId] = React.useState<string | null>(
+    null
+  );
+
+  const supabase = createClient();
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    formState: { errors },
+  } = useForm<ComplaintFormData>({
+    resolver: zodResolver(complaintSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      waste_type: "Household Waste",
+      location: "",
+    },
+  });
+
+  const formValues = watch();
+
+  // Handle file selection with validation (Max 5MB, JPG/PNG/WebP)
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFileError(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const allowedMimeTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowedMimeTypes.includes(file.type)) {
+      setFileError("Please upload a JPG, PNG, or WebP image file.");
+      return;
+    }
+
+    const maxSizeBytes = 5 * 1024 * 1024; // 5 MB
+    if (file.size > maxSizeBytes) {
+      setFileError("Image size must be 5 MB or less.");
+      return;
+    }
+
+    setSelectedFile(file);
+    const objectUrl = URL.createObjectURL(file);
+    setPreviewUrl(objectUrl);
+  };
+
+  const handleRemoveImage = () => {
+    setSelectedFile(null);
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(null);
+    }
+  };
+
+  // Called when form passes client-side validation: open confirmation dialog
+  const onFormValid = (data: ComplaintFormData) => {
+    setPendingFormData(data);
+    setIsConfirmModalOpen(true);
+  };
+
+  // Called when user clicks "Confirm & Submit" inside modal
+  const handleConfirmedSubmit = async () => {
+    if (!pendingFormData) return;
+
+    try {
+      setIsSubmitting(true);
+      setSubmitError(null);
+
+      // 1. Get current authenticated user
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (userError || !user) {
+        setSubmitError("You must be logged in to submit a waste complaint.");
+        setIsConfirmModalOpen(false);
+        return;
+      }
+
+      let uploadedImageUrl: string | null = null;
+
+      // 2. Upload image to Supabase Storage if attached
+      if (selectedFile) {
+        const fileExt = selectedFile.name.split(".").pop();
+        const fileName = `${user.id}/${Date.now()}-${Math.random()
+          .toString(36)
+          .substring(2, 8)}.${fileExt}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("complaint-images")
+          .upload(fileName, selectedFile, {
+            cacheControl: "3600",
+            upsert: false,
+          });
+
+        if (uploadError) {
+          throw new Error(`Failed to upload photo: ${uploadError.message}`);
+        }
+
+        // Retrieve public URL from bucket
+        const {
+          data: { publicUrl },
+        } = supabase.storage.from("complaint-images").getPublicUrl(fileName);
+
+        uploadedImageUrl = publicUrl;
+      }
+
+      // 3. Insert complaint record into Supabase PostgreSQL
+      const { data: insertedData, error: insertError } = await supabase
+        .from("complaints")
+        .insert({
+          user_id: user.id,
+          title: pendingFormData.title,
+          description: pendingFormData.description,
+          waste_type: pendingFormData.waste_type,
+          location: pendingFormData.location,
+          image_url: uploadedImageUrl,
+          status: "Submitted",
+        })
+        .select("id")
+        .single();
+
+      if (insertError) {
+        throw new Error(insertError.message || "Failed to create complaint record.");
+      }
+
+      setCreatedComplaintId(insertedData.id);
+      setIsConfirmModalOpen(false);
+      reset();
+      handleRemoveImage();
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "An unexpected error occurred.";
+      setSubmitError(msg);
+      setIsConfirmModalOpen(false);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Inline Feedback Alerts */}
+      {submitError && (
+        <InlineAlert
+          type="error"
+          title="Submission Failed"
+          message={submitError}
+          onClose={() => setSubmitError(null)}
+        />
+      )}
+
+      {createdComplaintId && (
+        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 space-y-4">
+          <div className="flex items-start gap-3">
+            <FileCheck className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <h4 className="text-base font-bold text-emerald-950">
+                Complaint Submitted Successfully!
+              </h4>
+              <p className="text-sm text-emerald-800 leading-relaxed">
+                Your report has been logged and assigned status{" "}
+                <span className="font-semibold text-sky-800 bg-sky-100 px-2 py-0.5 rounded">
+                  Submitted
+                </span>
+                . Our municipal team will review it shortly.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <Link href={`/complaints/${createdComplaintId}`}>
+              <Button variant="primary" size="sm" className="gap-1.5">
+                <span>View Submitted Complaint</span>
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+            </Link>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCreatedComplaintId(null)}
+            >
+              Submit Another Report
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Main Submission Form */}
+      <form onSubmit={handleSubmit(onFormValid)} className="space-y-5">
+        <Input
+          label="Complaint Title"
+          placeholder="e.g. Overflowing dumpster on 5th Street"
+          required
+          {...register("title")}
+          error={errors.title?.message}
+          helperText="A clear, concise summary of the waste issue (5-100 characters)."
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <Select
+            label="Waste Category"
+            required
+            {...register("waste_type")}
+            error={errors.waste_type?.message}
+            options={WASTE_CATEGORIES.map((cat) => ({
+              value: cat,
+              label: cat,
+            }))}
+            helperText="Select the type of waste requiring collection."
+          />
+
+          <Input
+            label="Location or Address"
+            placeholder="e.g. 142 Elm Street, near City Park entrance"
+            required
+            {...register("location")}
+            error={errors.location?.message}
+            helperText="Specific street, landmark, or location description."
+          />
+        </div>
+
+        <Textarea
+          label="Detailed Description"
+          placeholder="Provide helpful context: volume of waste, potential hazards, duration it has been sitting, accessibility notes..."
+          rows={4}
+          required
+          {...register("description")}
+          error={errors.description?.message}
+          helperText="Explain the problem in detail (10-1000 characters)."
+        />
+
+        {/* Optional Image Upload Section */}
+        <div className="space-y-2 text-left">
+          <label className="block text-sm font-medium text-brand-text">
+            Attach Photo (Optional)
+          </label>
+          <p className="text-xs text-brand-secondary">
+            Photos help municipal crews identify the exact issue and estimate equipment needs. Max 5 MB (JPG, PNG, WebP).
+          </p>
+
+          {!previewUrl ? (
+            <label
+              htmlFor="complaint-photo-upload"
+              className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-slate-300 hover:border-sky-500 rounded-xl bg-slate-50/60 hover:bg-sky-50/40 cursor-pointer transition-colors"
+            >
+              <UploadCloud className="w-8 h-8 text-sky-500 mb-2" />
+              <p className="text-sm font-medium text-brand-text">
+                Click to browse or drop an image
+              </p>
+              <p className="text-xs text-slate-400 mt-1">PNG, JPG, or WebP up to 5MB</p>
+              <input
+                id="complaint-photo-upload"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={handleFileChange}
+              />
+            </label>
+          ) : (
+            <div className="relative w-full max-w-sm rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
+              <div className="relative w-full h-52">
+                <Image
+                  src={previewUrl}
+                  alt="Complaint Preview"
+                  fill
+                  className="object-cover"
+                />
+              </div>
+              <div className="p-3 bg-white flex items-center justify-between border-t border-slate-100">
+                <span className="text-xs text-brand-secondary truncate max-w-[200px]">
+                  {selectedFile?.name}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleRemoveImage}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700 p-1 rounded"
+                >
+                  <X className="w-3.5 h-3.5" /> Remove
+                </button>
+              </div>
+            </div>
+          )}
+
+          {fileError && (
+            <p className="text-xs text-brand-error font-medium flex items-center gap-1 mt-1">
+              <AlertCircle className="w-3.5 h-3.5" />
+              {fileError}
+            </p>
+          )}
+        </div>
+
+        {/* Action Button */}
+        <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
+          <Link href="/dashboard">
+            <Button variant="outline" type="button">
+              Cancel
+            </Button>
+          </Link>
+          <Button
+            type="submit"
+            variant="primary"
+            size="md"
+            disabled={isSubmitting}
+            className="gap-2"
+          >
+            <Send className="w-4 h-4" />
+            Review & Submit Complaint
+          </Button>
+        </div>
+      </form>
+
+      {/* Confirmation Dialog before Final Submission */}
+      <Modal
+        isOpen={isConfirmModalOpen}
+        onClose={() => !isSubmitting && setIsConfirmModalOpen(false)}
+        title="Confirm Complaint Submission"
+        description="Please confirm that the information provided below is accurate before submitting to municipal administrators."
+        maxWidth="lg"
+      >
+        <div className="space-y-4 py-2 text-sm text-brand-text">
+          <div className="bg-cream p-4 rounded-xl border border-beige-soft space-y-2">
+            <div>
+              <span className="text-xs text-brand-secondary font-medium uppercase">
+                Title
+              </span>
+              <p className="font-bold text-base">{pendingFormData?.title}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <span className="text-brand-secondary font-medium uppercase">
+                  Category
+                </span>
+                <p className="font-semibold text-brand-text">
+                  {pendingFormData?.waste_type}
+                </p>
+              </div>
+              <div>
+                <span className="text-brand-secondary font-medium uppercase">
+                  Location
+                </span>
+                <p className="font-semibold text-brand-text">
+                  {pendingFormData?.location}
+                </p>
+              </div>
+            </div>
+            <div>
+              <span className="text-xs text-brand-secondary font-medium uppercase">
+                Description
+              </span>
+              <p className="text-xs text-brand-secondary leading-relaxed line-clamp-3">
+                {pendingFormData?.description}
+              </p>
+            </div>
+            <div>
+              <span className="text-xs text-brand-secondary font-medium uppercase">
+                Photo
+              </span>
+              <p className="text-xs font-medium text-brand-text">
+                {selectedFile ? `${selectedFile.name} (${(selectedFile.size / 1024 / 1024).toFixed(2)} MB)` : "None attached"}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+            <Button
+              variant="outline"
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => setIsConfirmModalOpen(false)}
+            >
+              Edit Details
+            </Button>
+            <Button
+              variant="primary"
+              type="button"
+              isLoading={isSubmitting}
+              onClick={handleConfirmedSubmit}
+              className="gap-2"
+            >
+              <Send className="w-4 h-4" />
+              Confirm & Submit
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}
