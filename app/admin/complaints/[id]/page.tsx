@@ -70,15 +70,15 @@ export default async function AdminComplaintDetailPage({
 
   if (error || !complaint) {
     return (
-      <div className="flex-1 py-16 bg-cream flex items-center justify-center px-4">
-        <div className="max-w-md w-full bg-white p-8 rounded-3xl border border-beige-soft/90 text-center space-y-4 shadow-xs">
-          <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 mx-auto flex items-center justify-center">
+      <div className="flex-1 py-16 bg-slate-50 flex items-center justify-center px-4">
+        <div className="max-w-md w-full bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-4 shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-700 mx-auto flex items-center justify-center">
             <AlertCircle className="w-7 h-7" />
           </div>
-          <h1 className="text-xl font-bold text-brand-text">
+          <h1 className="text-xl font-bold text-slate-900">
             Complaint Not Found
           </h1>
-          <p className="text-sm text-brand-secondary">
+          <p className="text-sm text-slate-500">
             This waste report could not be found or has been removed.
           </p>
           <div className="pt-2">
@@ -94,7 +94,7 @@ export default async function AdminComplaintDetailPage({
   }
 
   return (
-    <div className="flex-1 py-8 sm:py-12 bg-cream">
+    <div className="flex-1 py-8 sm:py-12 bg-slate-50">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <AdminComplaintManageClient initialComplaint={complaint as Complaint} />
       </div>

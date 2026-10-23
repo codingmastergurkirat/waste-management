@@ -10,29 +10,33 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        sky: {
-          primary: "#38BDF8",
-          deep: "#0284C7",
-          light: "#E0F2FE",
-        },
-        cream: {
-          DEFAULT: "#FFFDF5",
-          warm: "#FFFDF5",
-        },
-        beige: {
-          DEFAULT: "#F5EBD8",
-          soft: "#EDE0C8",
+        forest: {
+          950: "#082314",
+          900: "#0D3820",
+          800: "#14532D",
+          700: "#166534",
+          600: "#15803D",
+          500: "#16A34A",
+          400: "#22C55E",
+          200: "#BBF7D0",
+          100: "#DCFCE7",
+          50: "#F0FDF4",
         },
         brand: {
-          text: "#1F2937",
+          primary: "#14532D",
+          dark: "#0F172A",
+          text: "#0F172A",
           secondary: "#64748B",
-          success: "#16A34A",
+          border: "#E2E8F0",
+          bg: "#F8FAFC",
+          card: "#FFFFFF",
+          success: "#15803D",
           error: "#DC2626",
         },
       },
       fontFamily: {
-        sans: ["var(--font-share-tech)", "sans-serif"],
-        "share-tech": ["var(--font-share-tech)", "sans-serif"],
+        sans: ["var(--font-inter)", "Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
+        inter: ["var(--font-inter)", "Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
       },
     },
   },

@@ -8,7 +8,7 @@ import { MapPin, Calendar, MessageSquare, ArrowRight, ImageIcon } from "lucide-r
 
 export interface ComplaintCardProps {
   complaint: Complaint;
-  hrefPrefix?: string; // defaults to "/complaints" or "/admin/complaints"
+  hrefPrefix?: string;
 }
 
 export function ComplaintCard({
@@ -18,7 +18,7 @@ export function ComplaintCard({
   const detailUrl = `${hrefPrefix}/${complaint.id}`;
 
   return (
-    <div className="bg-white rounded-2xl border border-beige-soft/90 p-5 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between space-y-4">
+    <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between space-y-4">
       <div className="space-y-3">
         {/* Top Header: Category & Status */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -33,17 +33,17 @@ export function ComplaintCard({
         </div>
 
         {/* Title */}
-        <h3 className="text-base sm:text-lg font-bold text-brand-text line-clamp-2 leading-snug">
-          <Link href={detailUrl} className="hover:text-sky-600 transition-colors">
+        <h3 className="text-base sm:text-lg font-bold text-slate-900 line-clamp-2 leading-snug">
+          <Link href={detailUrl} className="hover:text-emerald-900 transition-colors">
             {complaint.title}
           </Link>
         </h3>
 
         {/* Location & Date */}
-        <div className="space-y-1.5 text-xs text-brand-secondary">
+        <div className="space-y-1.5 text-xs text-slate-500">
           <div className="flex items-center gap-1.5 line-clamp-1">
-            <MapPin className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-            <span className="truncate">{complaint.location}</span>
+            <MapPin className="w-3.5 h-3.5 text-emerald-800 shrink-0" />
+            <span className="truncate text-slate-700 font-medium">{complaint.location}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -66,10 +66,10 @@ export function ComplaintCard({
 
         {/* Admin Remarks snippet if available */}
         {complaint.admin_remarks && (
-          <div className="p-2.5 rounded-lg bg-sky-50/60 border border-sky-100 text-xs text-sky-900 flex items-start gap-2">
-            <MessageSquare className="w-3.5 h-3.5 text-sky-600 shrink-0 mt-0.5" />
-            <p className="line-clamp-2 italic">
-              <span className="font-semibold not-italic">Admin:</span> {complaint.admin_remarks}
+          <div className="p-2.5 rounded-lg bg-emerald-50/60 border border-emerald-200/70 text-xs text-emerald-950 flex items-start gap-2">
+            <MessageSquare className="w-3.5 h-3.5 text-emerald-800 shrink-0 mt-0.5" />
+            <p className="line-clamp-2">
+              <span className="font-semibold">Action Note:</span> {complaint.admin_remarks}
             </p>
           </div>
         )}
@@ -88,7 +88,7 @@ export function ComplaintCard({
         </span>
         <Link
           href={detailUrl}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 hover:text-sky-700 group"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-900 hover:text-emerald-950 group"
         >
           <span>View Details</span>
           <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />

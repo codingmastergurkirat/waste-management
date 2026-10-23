@@ -23,25 +23,25 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      "inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none select-none active:scale-[0.98]";
+      "inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200 ease-out focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none select-none transform-gpu hover:scale-[1.02] active:scale-[0.98]";
 
     const sizeStyles = {
-      sm: "px-3 py-1.5 text-xs sm:text-sm tracking-wide",
-      md: "px-4 py-2 text-sm sm:text-base tracking-wide",
-      lg: "px-6 py-3 text-base sm:text-lg font-semibold tracking-wide",
+      sm: "px-3 py-1.5 text-xs sm:text-sm font-medium tracking-normal",
+      md: "px-4 py-2.5 text-sm sm:text-base font-semibold tracking-normal",
+      lg: "px-6 py-3.5 text-base sm:text-lg font-semibold tracking-normal",
     };
 
     const variantStyles = {
       primary:
-        "bg-sky-500 hover:bg-sky-600 active:bg-sky-700 text-white shadow-sm hover:shadow focus:ring-sky-400 border border-sky-600/20",
+        "bg-emerald-900 text-white shadow-sm hover:shadow-md hover:bg-emerald-900 border border-emerald-950/20 focus:ring-emerald-700",
       secondary:
-        "bg-beige hover:bg-beige-soft text-brand-text border border-beige-soft/80 shadow-xs focus:ring-sky-400",
+        "bg-emerald-50 text-emerald-900 border border-emerald-200/80 shadow-xs hover:shadow-sm hover:bg-emerald-50 focus:ring-emerald-700",
       outline:
-        "border border-slate-300 hover:border-sky-400 bg-white/80 hover:bg-sky-50 text-brand-text focus:ring-sky-400",
+        "border border-slate-300 bg-white text-slate-800 shadow-xs hover:shadow-sm hover:border-slate-400 hover:bg-white focus:ring-emerald-700",
       danger:
-        "bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white shadow-sm focus:ring-rose-400 border border-rose-700/20",
+        "bg-rose-700 text-white shadow-sm hover:shadow-md hover:bg-rose-700 border border-rose-800 focus:ring-rose-600",
       ghost:
-        "text-brand-text hover:bg-slate-100/70 active:bg-slate-200/70 focus:ring-sky-400",
+        "text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus:ring-emerald-700",
     };
 
     return (
@@ -51,7 +51,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={disabled || isLoading}
         {...props}
       >
-        {isLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+        {isLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin text-current" />}
         {children}
       </button>
     );

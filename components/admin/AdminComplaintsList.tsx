@@ -43,7 +43,6 @@ export function AdminComplaintsList({
         async (payload) => {
           if (payload.eventType === "INSERT") {
             const newComplaint = payload.new as Complaint;
-            // Fetch profile for the new complaint
             const { data: profile } = await supabase
               .from("profiles")
               .select("*")
@@ -106,7 +105,7 @@ export function AdminComplaintsList({
   return (
     <div className="space-y-6">
       {/* Search & Filters */}
-      <div className="bg-white p-5 sm:p-6 rounded-2xl border border-beige-soft/90 shadow-xs space-y-4">
+      <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-xs space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
           <div className="lg:col-span-2">
             <Input
@@ -148,16 +147,16 @@ export function AdminComplaintsList({
           </div>
         </div>
 
-        <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs text-brand-secondary">
+        <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs text-slate-500">
           <div>
-            Showing <strong className="text-brand-text">{filteredComplaints.length}</strong> of{" "}
-            {complaints.length} total municipal complaints
+            Showing <strong className="text-slate-900">{filteredComplaints.length}</strong> of{" "}
+            {complaints.length} total municipal reports
           </div>
           {(selectedStatus !== "All" || selectedCategory !== "All" || searchQuery) && (
             <button
               type="button"
               onClick={handleResetFilters}
-              className="text-sky-600 hover:text-sky-700 underline flex items-center gap-1 font-semibold"
+              className="text-emerald-900 hover:text-emerald-950 underline flex items-center gap-1 font-semibold"
             >
               <RotateCcw className="w-3 h-3" /> Reset filters
             </button>
@@ -167,14 +166,14 @@ export function AdminComplaintsList({
 
       {/* Complaints Presentation */}
       {filteredComplaints.length === 0 ? (
-        <div className="bg-white rounded-3xl p-10 sm:p-12 text-center border border-beige-soft/90 shadow-xs space-y-3">
+        <div className="bg-white rounded-3xl p-10 sm:p-12 text-center border border-slate-200 shadow-xs space-y-3">
           <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
             <Inbox className="w-7 h-7" />
           </div>
-          <h3 className="text-base font-bold text-brand-text">
+          <h3 className="text-base font-bold text-slate-900">
             No complaints found
           </h3>
-          <p className="text-sm text-brand-secondary max-w-sm mx-auto">
+          <p className="text-sm text-slate-500 max-w-sm mx-auto">
             No waste reports match the selected filters.
           </p>
           <div className="pt-2">
@@ -190,9 +189,9 @@ export function AdminComplaintsList({
             {filteredComplaints.map((c) => (
               <div key={c.id} className="relative">
                 <ComplaintCard complaint={c} hrefPrefix="/admin/complaints" />
-                <div className="px-5 py-2 bg-slate-50 border-x border-b border-beige-soft/90 rounded-b-2xl -mt-2 text-xs text-brand-secondary flex items-center justify-between">
+                <div className="px-5 py-2.5 bg-slate-50 border-x border-b border-slate-200 rounded-b-2xl -mt-2 text-xs text-slate-500 flex items-center justify-between">
                   <span>Reported by:</span>
-                  <span className="font-semibold text-brand-text">
+                  <span className="font-semibold text-slate-800">
                     {c.profiles?.full_name || "Citizen"}
                   </span>
                 </div>

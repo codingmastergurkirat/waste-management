@@ -165,7 +165,7 @@ export function RegisterForm() {
           Already have an account?{" "}
           <Link
             href="/login"
-            className="font-semibold text-sky-600 hover:text-sky-700 underline underline-offset-2"
+            className="font-semibold text-emerald-900 hover:text-emerald-950 underline underline-offset-2"
           >
             Sign in here
           </Link>

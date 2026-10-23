@@ -1,38 +1,39 @@
 # Smart Waste Management
 
-A clean, modern, fully responsive web application built with **Next.js 14+ (App Router)**, **TypeScript**, **Tailwind CSS**, and **Supabase**.
+A clean, modern, fully responsive municipal civic operations web application built with **Next.js 14+ (App Router)**, **TypeScript**, **Tailwind CSS**, and **Supabase**.
 
-Developed as a college project, this application provides an intuitive platform where citizens can report waste-related issues and track resolution progress in real time, while municipal administrators can review, filter, update complaint statuses, and provide remarks.
+This application provides an operations platform where citizens can report waste-related issues and track resolution progress in real time, while municipal administrators can review, filter, dispatch crews, update complaint statuses, and provide official remarks.
 
 ---
 
 ## Features
 
-### 🏛️ Citizen Features
-- **Account Registration & Authentication**: Clean email/password sign-up and login powered by Supabase Auth.
+### Citizen Portal
+- **Account Registration & Authentication**: Secure email/password sign-up and login powered by Supabase Auth.
 - **Citizen Dashboard**: Real-time overview of submitted, pending, in-progress, and resolved waste reports.
 - **Submit Waste Complaints**:
-  - Categorization: *Household*, *Plastic*, *Organic*, *Construction*, *Hazardous*, and *Other*.
+  - Categorization: Household, Plastic, Organic, Construction, Hazardous, and Other.
   - Text location entry (address/landmark).
   - Optional photo attachment with live preview and validation (max 5 MB, JPG/PNG/WebP) stored in Supabase Storage.
   - Confirmation modal before submission to avoid accidental duplicates.
 - **Real-Time Progress Tracking**:
-  - Live complaint status updates (*Submitted*, *In Progress*, *Resolved*, *Rejected*) powered by Supabase Realtime without requiring manual page reloads.
+  - Live complaint status updates (Submitted, In Progress, Resolved, Rejected) powered by Supabase Realtime without requiring manual page reloads.
   - View administrator remarks and resolution timelines.
 
-### 🛡️ Administrator Features
+### Administrator Portal
 - **Admin Dashboard**: Comprehensive statistics and active complaint metrics.
 - **Complaint Moderation**:
   - Filter complaints by status and waste category.
   - Responsive desktop table and mobile stacked card views.
 - **Status & Remarks Management**:
-  - Change complaint status (`Submitted`, `In Progress`, `Resolved`, `Rejected`).
+  - Change complaint status (Submitted, In Progress, Resolved, Rejected).
   - Add or update official administrator remarks.
 
-### 🎨 Visual Identity & Accessibility
-- **Design System**: Tailored **Sky Blue + Beige/Cream** palette reflecting environmental sustainability and clean urban infrastructure.
-- **Typography**: Google Font **Share Tech** consistently applied across headings, navigation, cards, tables, and buttons.
-- **Mobile-First Responsive Layout**: Smooth adaptability from 320px mobile displays up to ultra-wide desktop monitors.
+### Visual Identity & Accessibility
+- **Design System**: Professional **Dark Green** palette with crisp off-white surfaces, deep slate typography, and consistent badge accents.
+- **Typography**: Clean **Inter** typography loaded and applied across headings, navigation, cards, tables, and buttons.
+- **Micro-Interactions**: Scalable button hover transitions and smooth page scrolling.
+- **Responsive Layout**: Fluid adaptability from 320px mobile displays up to ultra-wide desktop monitors.
 - **Zero Notification Bloat**: Inline feedback banners, form-level alerts, and dedicated confirmation modals rather than intrusive notification toasts or third-party services.
 
 ---
@@ -42,7 +43,7 @@ Developed as a college project, this application provides an intuitive platform 
 - **Frontend Framework**: Next.js 14+ (App Router)
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS
-- **Typography**: Share Tech (`next/font/google`)
+- **Typography**: Inter (Google Fonts)
 - **Backend & Database**: Supabase PostgreSQL
 - **Authentication**: Supabase Auth (SSR Cookie-based sessions)
 - **File Storage**: Supabase Storage (`complaint-images` bucket)
@@ -56,9 +57,9 @@ Developed as a college project, this application provides an intuitive platform 
 ## Getting Started
 
 ### Prerequisites
-- [Node.js](https://nodejs.org) (v18.17+ or v20+)
-- `npm` (v9+)
-- A [Supabase](https://supabase.com) account
+- Node.js (v18.17+ or v20+)
+- npm (v9+)
+- A Supabase account
 
 ### 1. Clone & Install Dependencies
 
@@ -109,7 +110,7 @@ See [`docs/ADMIN_SETUP.md`](docs/ADMIN_SETUP.md) for full instructions.
 
 ## Deployment
 
-Deploy directly to **Vercel** with one click. Follow the comprehensive instructions in [`docs/VERCEL_DEPLOYMENT.md`](docs/VERCEL_DEPLOYMENT.md).
+Deploy directly to **Vercel** with one click. Follow the instructions in [`docs/VERCEL_DEPLOYMENT.md`](docs/VERCEL_DEPLOYMENT.md).
 
 ```bash
 # Build locally to test
@@ -129,4 +130,4 @@ npm run build
 
 ## License
 
-MIT License. Designed and developed as an academic project.
+MIT License.

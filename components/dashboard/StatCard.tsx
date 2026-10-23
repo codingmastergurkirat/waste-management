@@ -6,7 +6,7 @@ export interface StatCardProps {
   label: string;
   value: number | string;
   icon: LucideIcon;
-  variant?: "sky" | "amber" | "emerald" | "default";
+  variant?: "green" | "emerald" | "default";
   description?: string;
   className?: string;
 }
@@ -19,59 +19,29 @@ export function StatCard({
   description,
   className,
 }: StatCardProps) {
-  const variantStyles = {
-    default: {
-      border: "border-slate-200/80",
-      bg: "bg-white",
-      iconBg: "bg-slate-100 text-slate-700",
-      valueColor: "text-brand-text",
-    },
-    sky: {
-      border: "border-sky-200/80",
-      bg: "bg-gradient-to-br from-white to-sky-50/40",
-      iconBg: "bg-sky-100 text-sky-700",
-      valueColor: "text-sky-900",
-    },
-    amber: {
-      border: "border-amber-200/80",
-      bg: "bg-gradient-to-br from-white to-amber-50/40",
-      iconBg: "bg-amber-100 text-amber-700",
-      valueColor: "text-amber-900",
-    },
-    emerald: {
-      border: "border-emerald-200/80",
-      bg: "bg-gradient-to-br from-white to-emerald-50/40",
-      iconBg: "bg-emerald-100 text-emerald-700",
-      valueColor: "text-emerald-900",
-    },
-  };
-
-  const current = variantStyles[variant];
-
   return (
     <div
       className={cn(
-        "p-5 sm:p-6 rounded-2xl border shadow-xs transition-all duration-200 hover:shadow-md",
-        current.bg,
-        current.border,
+        "p-5 sm:p-6 rounded-2xl border border-slate-200/90 bg-white shadow-xs",
+        "transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-md",
         className
       )}
     >
       <div className="flex items-center justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-xs sm:text-sm font-medium text-brand-secondary tracking-wide uppercase">
+          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
             {label}
           </p>
-          <p className={cn("text-2xl sm:text-3xl font-bold tracking-tight", current.valueColor)}>
+          <p className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
             {value}
           </p>
         </div>
-        <div className={cn("p-3 rounded-xl shrink-0 transition-transform duration-200", current.iconBg)}>
+        <div className="p-3 rounded-xl shrink-0 bg-emerald-50 text-emerald-900 border border-emerald-100 transition-transform duration-200">
           <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
         </div>
       </div>
       {description && (
-        <p className="mt-3 text-xs text-brand-secondary border-t border-slate-100 pt-2">
+        <p className="mt-3 text-xs text-slate-500 border-t border-slate-100 pt-2.5">
           {description}
         </p>
       )}

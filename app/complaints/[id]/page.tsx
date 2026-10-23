@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Complaint } from "@/types/database.types";
 import { RealtimeComplaintDetail } from "@/components/complaints/RealtimeComplaintDetail";
@@ -57,15 +57,15 @@ export default async function ComplaintDetailPage({
 
   if (error || !complaint) {
     return (
-      <div className="flex-1 py-16 bg-cream flex items-center justify-center px-4">
-        <div className="max-w-md w-full bg-white p-8 rounded-3xl border border-beige-soft/90 text-center space-y-4 shadow-xs">
-          <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 mx-auto flex items-center justify-center">
+      <div className="flex-1 py-16 bg-slate-50 flex items-center justify-center px-4">
+        <div className="max-w-md w-full bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-4 shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-700 mx-auto flex items-center justify-center">
             <AlertCircle className="w-7 h-7" />
           </div>
-          <h1 className="text-xl font-bold text-brand-text">
+          <h1 className="text-xl font-bold text-slate-900">
             Complaint Not Found
           </h1>
-          <p className="text-sm text-brand-secondary">
+          <p className="text-sm text-slate-500">
             This waste complaint does not exist or you do not have permission to view it.
           </p>
           <div className="pt-2">
@@ -81,13 +81,13 @@ export default async function ComplaintDetailPage({
   }
 
   return (
-    <div className="flex-1 py-8 sm:py-12 bg-cream">
+    <div className="flex-1 py-8 sm:py-12 bg-slate-50">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         {/* Navigation Breadcrumb */}
         <div>
           <Link
             href="/complaints"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-brand-secondary hover:text-sky-600 transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 hover:text-emerald-900 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Complaints Tracker

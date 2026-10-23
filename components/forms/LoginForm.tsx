@@ -127,7 +127,7 @@ export function LoginForm() {
           Don&apos;t have an account?{" "}
           <Link
             href="/register"
-            className="font-semibold text-sky-600 hover:text-sky-700 underline underline-offset-2"
+            className="font-semibold text-emerald-900 hover:text-emerald-950 underline underline-offset-2"
           >
             Register as a Citizen
           </Link>

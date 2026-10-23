@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Complaint, ComplaintStatus, WasteCategory } from "@/types/database.types";
+import { Complaint } from "@/types/database.types";
 import { createClient } from "@/lib/supabase/client";
 import { ComplaintCard } from "@/components/complaints/ComplaintCard";
 import { ComplaintTable } from "@/components/complaints/ComplaintTable";
@@ -14,7 +14,6 @@ import {
   COMPLAINT_STATUSES,
 } from "@/lib/validations/complaint";
 import {
-  Search,
   PlusCircle,
   LayoutGrid,
   Table as TableIcon,
@@ -76,15 +75,12 @@ export function ComplaintsListClient({
   // Filtering
   const filteredComplaints = React.useMemo(() => {
     return complaints.filter((c) => {
-      // Status filter
       if (selectedStatus !== "All" && c.status !== selectedStatus) {
         return false;
       }
-      // Category filter
       if (selectedCategory !== "All" && c.waste_type !== selectedCategory) {
         return false;
       }
-      // Search query (title or location)
       if (searchQuery.trim() !== "") {
         const query = searchQuery.toLowerCase();
         const matchesTitle = c.title.toLowerCase().includes(query);
@@ -106,7 +102,7 @@ export function ComplaintsListClient({
   return (
     <div className="space-y-6">
       {/* Search & Filter Bar */}
-      <div className="bg-white p-5 sm:p-6 rounded-2xl border border-beige-soft/90 shadow-xs space-y-4">
+      <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-xs space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
           {/* Search */}
           <div className="lg:col-span-2">
@@ -152,17 +148,17 @@ export function ComplaintsListClient({
         </div>
 
         {/* View toggle & Filter status line */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs text-brand-secondary">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs text-slate-500">
           <div className="flex items-center gap-2">
             <span>
-              Showing <strong className="text-brand-text">{filteredComplaints.length}</strong> of{" "}
+              Showing <strong className="text-slate-900">{filteredComplaints.length}</strong> of{" "}
               {complaints.length} complaints
             </span>
             {(selectedStatus !== "All" || selectedCategory !== "All" || searchQuery) && (
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="text-sky-600 hover:text-sky-700 underline flex items-center gap-1 font-semibold ml-2"
+                className="text-emerald-900 hover:text-emerald-950 underline flex items-center gap-1 font-semibold ml-2"
               >
                 <RotateCcw className="w-3 h-3" /> Reset filters
               </button>
@@ -174,9 +170,9 @@ export function ComplaintsListClient({
             <button
               type="button"
               onClick={() => setViewMode("grid")}
-              className={`p-1.5 rounded-md flex items-center gap-1 text-xs font-medium transition-colors ${
+              className={`p-1.5 rounded-md flex items-center gap-1 text-xs font-semibold transition-all ${
                 viewMode === "grid"
-                  ? "bg-white text-sky-700 shadow-xs"
+                  ? "bg-white text-emerald-900 shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -186,9 +182,9 @@ export function ComplaintsListClient({
             <button
               type="button"
               onClick={() => setViewMode("table")}
-              className={`p-1.5 rounded-md flex items-center gap-1 text-xs font-medium transition-colors ${
+              className={`p-1.5 rounded-md flex items-center gap-1 text-xs font-semibold transition-all ${
                 viewMode === "table"
-                  ? "bg-white text-sky-700 shadow-xs"
+                  ? "bg-white text-emerald-900 shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -201,15 +197,15 @@ export function ComplaintsListClient({
 
       {/* Complaints List Display */}
       {filteredComplaints.length === 0 ? (
-        <div className="bg-white rounded-3xl p-10 sm:p-12 text-center border border-beige-soft/90 shadow-xs space-y-4">
+        <div className="bg-white rounded-3xl p-10 sm:p-12 text-center border border-slate-200 shadow-xs space-y-4">
           <div className="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
             <Filter className="w-8 h-8" />
           </div>
           <div className="space-y-1 max-w-sm mx-auto">
-            <h3 className="text-lg font-bold text-brand-text">
+            <h3 className="text-lg font-bold text-slate-900">
               No matching complaints
             </h3>
-            <p className="text-sm text-brand-secondary">
+            <p className="text-sm text-slate-500">
               Try adjusting your search keywords, clearing status filters, or report a
               new waste issue.
             </p>

@@ -52,14 +52,14 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs transition-opacity duration-200 animate-in fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs transition-opacity duration-200 animate-in fade-in"
       role="dialog"
       aria-modal="true"
       onClick={onClose}
     >
       <div
         className={cn(
-          "w-full bg-white rounded-2xl shadow-xl border border-beige-soft/80 overflow-hidden transform transition-all",
+          "w-full bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden transform transition-all",
           "p-6 sm:p-7 space-y-4",
           maxWidthClasses[maxWidth]
         )}
@@ -68,12 +68,12 @@ export function Modal({
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
             {title && (
-              <h3 className="text-lg sm:text-xl font-bold text-brand-text tracking-wide">
+              <h3 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
                 {title}
               </h3>
             )}
             {description && (
-              <p className="text-sm text-brand-secondary">{description}</p>
+              <p className="text-sm text-slate-500">{description}</p>
             )}
           </div>
           <button

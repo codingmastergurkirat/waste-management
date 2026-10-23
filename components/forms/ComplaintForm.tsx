@@ -24,7 +24,6 @@ import {
   AlertCircle,
   ArrowRight,
   Send,
-  HelpCircle,
 } from "lucide-react";
 
 export function ComplaintForm() {
@@ -193,26 +192,26 @@ export function ComplaintForm() {
       )}
 
       {createdComplaintId && (
-        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 space-y-4">
+        <div className="bg-emerald-50 border border-emerald-300 rounded-2xl p-6 space-y-4">
           <div className="flex items-start gap-3">
-            <FileCheck className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
+            <FileCheck className="w-6 h-6 text-emerald-800 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <h4 className="text-base font-bold text-emerald-950">
-                Complaint Submitted Successfully!
+                Complaint Submitted Successfully
               </h4>
-              <p className="text-sm text-emerald-800 leading-relaxed">
+              <p className="text-sm text-emerald-900 leading-relaxed">
                 Your report has been logged and assigned status{" "}
-                <span className="font-semibold text-sky-800 bg-sky-100 px-2 py-0.5 rounded">
+                <span className="font-semibold text-emerald-950 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded">
                   Submitted
                 </span>
-                . Our municipal team will review it shortly.
+                . Our municipal operations team will review it shortly.
               </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <Link href={`/complaints/${createdComplaintId}`}>
               <Button variant="primary" size="sm" className="gap-1.5">
-                <span>View Submitted Complaint</span>
+                <span>View Submitted Report</span>
                 <ArrowRight className="w-4 h-4" />
               </Button>
             </Link>
@@ -231,7 +230,7 @@ export function ComplaintForm() {
       <form onSubmit={handleSubmit(onFormValid)} className="space-y-5">
         <Input
           label="Complaint Title"
-          placeholder="e.g. Overflowing dumpster on 5th Street"
+          placeholder="e.g. Overflowing container on 5th Street"
           required
           {...register("title")}
           error={errors.title?.message}
@@ -273,20 +272,20 @@ export function ComplaintForm() {
 
         {/* Optional Image Upload Section */}
         <div className="space-y-2 text-left">
-          <label className="block text-sm font-medium text-brand-text">
+          <label className="block text-sm font-semibold text-slate-800">
             Attach Photo (Optional)
           </label>
-          <p className="text-xs text-brand-secondary">
+          <p className="text-xs text-slate-500">
             Photos help municipal crews identify the exact issue and estimate equipment needs. Max 5 MB (JPG, PNG, WebP).
           </p>
 
           {!previewUrl ? (
             <label
               htmlFor="complaint-photo-upload"
-              className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-slate-300 hover:border-sky-500 rounded-xl bg-slate-50/60 hover:bg-sky-50/40 cursor-pointer transition-colors"
+              className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-slate-300 hover:border-emerald-700 rounded-xl bg-slate-50 hover:bg-emerald-50/30 cursor-pointer transition-colors"
             >
-              <UploadCloud className="w-8 h-8 text-sky-500 mb-2" />
-              <p className="text-sm font-medium text-brand-text">
+              <UploadCloud className="w-8 h-8 text-emerald-800 mb-2" />
+              <p className="text-sm font-semibold text-slate-800">
                 Click to browse or drop an image
               </p>
               <p className="text-xs text-slate-400 mt-1">PNG, JPG, or WebP up to 5MB</p>
@@ -309,7 +308,7 @@ export function ComplaintForm() {
                 />
               </div>
               <div className="p-3 bg-white flex items-center justify-between border-t border-slate-100">
-                <span className="text-xs text-brand-secondary truncate max-w-[200px]">
+                <span className="text-xs text-slate-500 truncate max-w-[200px]">
                   {selectedFile?.name}
                 </span>
                 <button
@@ -324,7 +323,7 @@ export function ComplaintForm() {
           )}
 
           {fileError && (
-            <p className="text-xs text-brand-error font-medium flex items-center gap-1 mt-1">
+            <p className="text-xs text-rose-600 font-medium flex items-center gap-1 mt-1">
               <AlertCircle className="w-3.5 h-3.5" />
               {fileError}
             </p>
@@ -355,49 +354,49 @@ export function ComplaintForm() {
       <Modal
         isOpen={isConfirmModalOpen}
         onClose={() => !isSubmitting && setIsConfirmModalOpen(false)}
-        title="Confirm Complaint Submission"
+        title="Confirm Report Submission"
         description="Please confirm that the information provided below is accurate before submitting to municipal administrators."
         maxWidth="lg"
       >
-        <div className="space-y-4 py-2 text-sm text-brand-text">
-          <div className="bg-cream p-4 rounded-xl border border-beige-soft space-y-2">
+        <div className="space-y-4 py-2 text-sm text-slate-800">
+          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
             <div>
-              <span className="text-xs text-brand-secondary font-medium uppercase">
+              <span className="text-xs text-slate-500 font-medium uppercase tracking-wider">
                 Title
               </span>
-              <p className="font-bold text-base">{pendingFormData?.title}</p>
+              <p className="font-bold text-base text-slate-900">{pendingFormData?.title}</p>
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div>
-                <span className="text-brand-secondary font-medium uppercase">
+                <span className="text-slate-500 font-medium uppercase tracking-wider">
                   Category
                 </span>
-                <p className="font-semibold text-brand-text">
+                <p className="font-semibold text-slate-800">
                   {pendingFormData?.waste_type}
                 </p>
               </div>
               <div>
-                <span className="text-brand-secondary font-medium uppercase">
+                <span className="text-slate-500 font-medium uppercase tracking-wider">
                   Location
                 </span>
-                <p className="font-semibold text-brand-text">
+                <p className="font-semibold text-slate-800">
                   {pendingFormData?.location}
                 </p>
               </div>
             </div>
             <div>
-              <span className="text-xs text-brand-secondary font-medium uppercase">
+              <span className="text-xs text-slate-500 font-medium uppercase tracking-wider">
                 Description
               </span>
-              <p className="text-xs text-brand-secondary leading-relaxed line-clamp-3">
+              <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
                 {pendingFormData?.description}
               </p>
             </div>
             <div>
-              <span className="text-xs text-brand-secondary font-medium uppercase">
-                Photo
+              <span className="text-xs text-slate-500 font-medium uppercase tracking-wider">
+                Photo Attachment
               </span>
-              <p className="text-xs font-medium text-brand-text">
+              <p className="text-xs font-medium text-slate-800">
                 {selectedFile ? `${selectedFile.name} (${(selectedFile.size / 1024 / 1024).toFixed(2)} MB)` : "None attached"}
               </p>
             </div>

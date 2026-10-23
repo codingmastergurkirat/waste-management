@@ -18,8 +18,8 @@ export function LoadingState({
         className
       )}
     >
-      <Loader2 className="w-8 h-8 text-sky-500 animate-spin" />
-      <p className="text-sm text-brand-secondary font-medium tracking-wide">
+      <Loader2 className="w-8 h-8 text-emerald-800 animate-spin" />
+      <p className="text-sm text-slate-500 font-medium">
         {message}
       </p>
     </div>

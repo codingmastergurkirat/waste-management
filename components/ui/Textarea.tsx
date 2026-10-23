@@ -18,10 +18,10 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         {label && (
           <label
             htmlFor={textareaId}
-            className="block text-sm font-medium text-brand-text tracking-wide"
+            className="block text-sm font-semibold text-slate-800"
           >
             {label}
-            {props.required && <span className="text-brand-error ml-1">*</span>}
+            {props.required && <span className="text-rose-600 ml-1">*</span>}
           </label>
         )}
         <div className="relative">
@@ -30,11 +30,11 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             ref={ref}
             rows={rows}
             className={cn(
-              "w-full px-3.5 py-2 text-brand-text bg-white border rounded-lg transition-all duration-200 outline-none text-sm sm:text-base",
+              "w-full px-3.5 py-2.5 text-slate-900 bg-white border rounded-lg transition-all duration-200 outline-none text-sm sm:text-base",
               "border-slate-300 placeholder:text-slate-400 hover:border-slate-400",
-              "focus:border-sky-500 focus:ring-2 focus:ring-sky-200",
-              "disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed resize-y",
-              error && "border-brand-error focus:border-brand-error focus:ring-rose-100",
+              "focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100",
+              "disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed resize-y",
+              error && "border-rose-500 focus:border-rose-600 focus:ring-rose-100",
               className
             )}
             aria-invalid={error ? "true" : "false"}
@@ -49,12 +49,12 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           />
         </div>
         {error && (
-          <p id={`${textareaId}-error`} className="text-xs text-brand-error tracking-wide font-medium">
+          <p id={`${textareaId}-error`} className="text-xs text-rose-600 font-medium">
             {error}
           </p>
         )}
         {!error && helperText && (
-          <p id={`${textareaId}-helper`} className="text-xs text-brand-secondary">
+          <p id={`${textareaId}-helper`} className="text-xs text-slate-500">
             {helperText}
           </p>
         )}

@@ -19,24 +19,24 @@ export function InlineAlert({
 }: InlineAlertProps) {
   const styles = {
     success: {
-      container: "bg-emerald-50 border-emerald-200 text-emerald-900",
-      icon: <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />,
-      titleColor: "text-emerald-900",
+      container: "bg-emerald-50 border-emerald-300 text-emerald-950",
+      icon: <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />,
+      titleColor: "text-emerald-950",
     },
     error: {
-      container: "bg-rose-50 border-rose-200 text-rose-900",
-      icon: <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />,
-      titleColor: "text-rose-900",
+      container: "bg-rose-50 border-rose-200 text-rose-950",
+      icon: <AlertCircle className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" />,
+      titleColor: "text-rose-950",
     },
     warning: {
-      container: "bg-amber-50 border-amber-200 text-amber-900",
-      icon: <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />,
-      titleColor: "text-amber-900",
+      container: "bg-amber-50 border-amber-200 text-amber-950",
+      icon: <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />,
+      titleColor: "text-amber-950",
     },
     info: {
-      container: "bg-sky-50 border-sky-200 text-sky-900",
-      icon: <Info className="w-5 h-5 text-sky-600 shrink-0 mt-0.5" />,
-      titleColor: "text-sky-900",
+      container: "bg-emerald-50/60 border-emerald-200 text-emerald-950",
+      icon: <Info className="w-5 h-5 text-emerald-800 shrink-0 mt-0.5" />,
+      titleColor: "text-emerald-950",
     },
   };
 

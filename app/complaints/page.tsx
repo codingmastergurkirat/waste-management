@@ -32,16 +32,16 @@ export default async function ComplaintsPage() {
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 
-  const complaints: Complaint[] = complaintsData || [];
+  const complaints: Complaint[] = (complaintsData as Complaint[]) || [];
 
   return (
-    <div className="flex-1 py-8 sm:py-12 bg-cream">
+    <div className="flex-1 py-8 sm:py-12 bg-slate-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         {/* Navigation Breadcrumb */}
         <div>
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-brand-secondary hover:text-sky-600 transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 hover:text-emerald-900 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Dashboard
@@ -49,16 +49,16 @@ export default async function ComplaintsPage() {
         </div>
 
         {/* Page Header */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-beige-soft/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-xs font-semibold">
-              <ClipboardList className="w-3.5 h-3.5 text-sky-600" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold">
+              <ClipboardList className="w-3.5 h-3.5 text-emerald-800" />
               Citizen Tracking
             </div>
-            <h1 className="text-2xl sm:text-4xl font-bold text-brand-text">
-              Track Your Complaints
+            <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+              Track Your Reports
             </h1>
-            <p className="text-sm text-brand-secondary max-w-xl">
+            <p className="text-sm text-slate-500 max-w-xl">
               Live updates on your reported waste issues. Realtime synchronization ensures
               status changes appear instantly without refreshing.
             </p>

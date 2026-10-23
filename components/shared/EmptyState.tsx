@@ -20,7 +20,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "bg-white rounded-3xl p-10 sm:p-12 text-center border border-beige-soft/90 shadow-xs space-y-4",
+        "bg-white rounded-3xl p-10 sm:p-12 text-center border border-slate-200 shadow-xs space-y-4",
         className
       )}
     >
@@ -28,10 +28,10 @@ export function EmptyState({
         <Icon className="w-7 h-7" />
       </div>
       <div className="space-y-1 max-w-sm mx-auto">
-        <h3 className="text-base sm:text-lg font-bold text-brand-text">
+        <h3 className="text-base sm:text-lg font-bold text-slate-900">
           {title}
         </h3>
-        <p className="text-sm text-brand-secondary leading-relaxed">
+        <p className="text-sm text-slate-500 leading-relaxed">
           {description}
         </p>
       </div>
