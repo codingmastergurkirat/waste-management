@@ -33,7 +33,23 @@ export default async function RootLayout({
         .select("*")
         .eq("id", user.id)
         .single();
-      initialProfile = (data as Profile) || null;
+
+      if (data) {
+        initialProfile = data as Profile;
+      } else {
+        // Profile row missing (trigger may have failed) — build a fallback
+        // from the auth user so the Navbar still knows we are logged in.
+        initialProfile = {
+          id: user.id,
+          full_name:
+            (user.user_metadata?.full_name as string) ||
+            user.email?.split("@")[0] ||
+            "User",
+          email: user.email || "",
+          role: "citizen",
+          created_at: user.created_at,
+        };
+      }
     }
   } catch {
     // If Supabase is unreachable or env vars are missing, fall back to

@@ -31,6 +31,21 @@ export function Navbar({ initialProfile }: NavbarProps) {
   const supabase = createClient();
 
   React.useEffect(() => {
+    // Build a minimal Profile from auth user metadata when the profiles
+    // table row is missing (e.g. trigger failed or RLS blocked the read).
+    function fallbackProfile(user: { id: string; email?: string; user_metadata?: Record<string, unknown>; created_at: string }): Profile {
+      return {
+        id: user.id,
+        full_name:
+          (user.user_metadata?.full_name as string) ||
+          user.email?.split("@")[0] ||
+          "User",
+        email: user.email || "",
+        role: "citizen",
+        created_at: user.created_at,
+      };
+    }
+
     async function loadUser() {
       const {
         data: { user },
@@ -42,9 +57,7 @@ export function Navbar({ initialProfile }: NavbarProps) {
           .select("*")
           .eq("id", user.id)
           .single();
-        if (data) {
-          setProfile(data as Profile);
-        }
+        setProfile(data ? (data as Profile) : fallbackProfile(user));
       } else {
         setProfile(null);
       }
@@ -63,7 +76,7 @@ export function Navbar({ initialProfile }: NavbarProps) {
           .select("*")
           .eq("id", session.user.id)
           .single();
-        setProfile((data as Profile) || null);
+        setProfile(data ? (data as Profile) : fallbackProfile(session.user));
       } else {
         setProfile(null);
       }
