@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { createClient } from "@/lib/supabase/server";
+import { Profile } from "@/types/database.types";
 
 export const metadata: Metadata = {
   title: "Smart Waste Management | Municipal Civic Operations Platform",
@@ -9,11 +11,35 @@ export const metadata: Metadata = {
     "Enterprise-grade civic infrastructure connecting citizens and municipal teams for real-time waste reporting, dispatch, and resolution tracking.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Fetch the authenticated user's profile on the server so the Navbar
+  // renders the correct state (logged-in vs logged-out) on the very first
+  // paint, with no client-side flash.
+  let initialProfile: Profile | null = null;
+
+  try {
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (user) {
+      const { data } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .single();
+      initialProfile = (data as Profile) || null;
+    }
+  } catch {
+    // If Supabase is unreachable or env vars are missing, fall back to
+    // unauthenticated state — the Navbar will recover client-side.
+  }
+
   return (
     <html lang="en" className="scroll-smooth">
       <head>
@@ -29,7 +55,7 @@ export default function RootLayout({
         />
       </head>
       <body className="flex flex-col min-h-screen font-sans bg-slate-50 text-slate-900">
-        <Navbar />
+        <Navbar initialProfile={initialProfile} />
         <main className="flex-1 flex flex-col">{children}</main>
         <Footer />
       </body>
