@@ -1,6 +1,6 @@
 import { Metadata } from "next";
-import { SignIn } from "@clerk/nextjs";
 import { Recycle } from "lucide-react";
+import { CustomLoginForm } from "@/components/forms/CustomLoginForm";
 
 export const metadata: Metadata = {
   title: "Sign In | Smart Waste Management",
@@ -24,21 +24,8 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {/* Clerk Sign In Component */}
-        <div className="flex justify-center">
-          <SignIn
-            path="/login"
-            routing="path"
-            signUpUrl="/register"
-            forceRedirectUrl="/auth-redirect"
-            appearance={{
-              elements: {
-                rootBox: "w-full",
-                card: "w-full shadow-lg border border-slate-200 rounded-2xl bg-white",
-              },
-            }}
-          />
-        </div>
+        {/* Native Login Form with visible inputs */}
+        <CustomLoginForm />
       </div>
     </div>
   );

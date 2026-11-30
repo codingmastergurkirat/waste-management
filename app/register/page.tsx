@@ -1,6 +1,6 @@
 import { Metadata } from "next";
-import { SignUp } from "@clerk/nextjs";
 import { Recycle } from "lucide-react";
+import { CustomRegisterForm } from "@/components/forms/CustomRegisterForm";
 
 export const metadata: Metadata = {
   title: "Create Account | Smart Waste Management",
@@ -24,21 +24,8 @@ export default function RegisterPage() {
           </p>
         </div>
 
-        {/* Clerk Sign Up Component */}
-        <div className="flex justify-center">
-          <SignUp
-            path="/register"
-            routing="path"
-            signInUrl="/login"
-            forceRedirectUrl="/auth-redirect"
-            appearance={{
-              elements: {
-                rootBox: "w-full",
-                card: "w-full shadow-lg border border-slate-200 rounded-2xl bg-white",
-              },
-            }}
-          />
-        </div>
+        {/* Native Registration Form with visible inputs */}
+        <CustomRegisterForm />
       </div>
     </div>
   );
