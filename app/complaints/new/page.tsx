@@ -8,6 +8,8 @@ export const metadata: Metadata = {
   description: "Submit a new waste management complaint or cleanup request.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default function NewComplaintPage() {
   return (
     <div className="flex-1 py-8 sm:py-12 bg-slate-50">

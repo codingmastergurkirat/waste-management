@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useUser, useClerk } from "@clerk/nextjs";
 import { UserRole } from "@/types/database.types";
@@ -16,7 +17,9 @@ import {
   ShieldCheck,
   HardHat,
   Users,
-  CheckCircle2,
+  User as UserIcon,
+  LogIn,
+  UserPlus,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
@@ -29,7 +32,7 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
 
-  // Sync with database to get the user's role
+  // Sync role from database when signed in
   React.useEffect(() => {
     let isMounted = true;
 
@@ -57,7 +60,7 @@ export function Navbar() {
       }
     }
 
-    if (isLoaded) {
+    if (isLoaded && isSignedIn) {
       syncRole();
     }
 
@@ -98,7 +101,47 @@ export function Navbar() {
     user?.fullName ||
     user?.firstName ||
     user?.emailAddresses[0]?.emailAddress?.split("@")[0] ||
-    (isAdmin ? "Admin" : isWorker ? "Worker" : "Citizen");
+    (isAdmin ? "Administrator" : isWorker ? "Field Worker" : "Citizen");
+
+  const avatarUrl = user?.imageUrl;
+  const initialLetter = displayName.charAt(0).toUpperCase();
+
+  // Profile icon component
+  const ProfileAvatar = () => {
+    if (avatarUrl) {
+      return (
+        <div className="relative w-8 h-8 rounded-full overflow-hidden border-2 border-emerald-800 shadow-2xs shrink-0">
+          <Image
+            src={avatarUrl}
+            alt={displayName}
+            fill
+            className="object-cover"
+            sizes="32px"
+          />
+        </div>
+      );
+    }
+
+    return (
+      <div
+        className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-white shadow-2xs shrink-0 ${
+          isAdmin
+            ? "bg-emerald-900 border border-emerald-700"
+            : isWorker
+            ? "bg-amber-600 border border-amber-500"
+            : "bg-emerald-800 border border-emerald-600"
+        }`}
+      >
+        {isAdmin ? (
+          <ShieldCheck className="w-4 h-4 text-emerald-100" />
+        ) : isWorker ? (
+          <HardHat className="w-4 h-4 text-amber-100" />
+        ) : (
+          <UserIcon className="w-4 h-4 text-emerald-100" />
+        )}
+      </div>
+    );
+  };
 
   return (
     <nav className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs">
@@ -112,12 +155,12 @@ export function Navbar() {
             <div className="flex flex-col">
               <span className="font-bold text-lg sm:text-xl tracking-tight text-slate-900 leading-none flex items-center gap-1.5">
                 Smart Waste
-                {isAdmin && (
+                {isSignedIn && isAdmin && (
                   <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">
                     Admin
                   </span>
                 )}
-                {isWorker && (
+                {isSignedIn && isWorker && (
                   <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
                     Worker
                   </span>
@@ -131,9 +174,8 @@ export function Navbar() {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-1 lg:gap-2">
-            {!isLoaded ? (
-              <div className="h-9 w-40 bg-slate-100 animate-pulse rounded-lg" />
-            ) : !isSignedIn ? (
+            {!isSignedIn ? (
+              /* Public / Logged-out navigation: Always shows Login and Register */
               <>
                 <Link
                   href="/"
@@ -153,17 +195,20 @@ export function Navbar() {
                 </Link>
                 <div className="h-5 w-px bg-slate-200 mx-2" />
                 <Link href="/login">
-                  <Button variant="outline" size="sm">
-                    Log In
+                  <Button variant="outline" size="sm" className="gap-1.5">
+                    <LogIn className="w-4 h-4 text-emerald-800" />
+                    <span>Log In</span>
                   </Button>
                 </Link>
                 <Link href="/register">
-                  <Button variant="primary" size="sm">
-                    Register
+                  <Button variant="primary" size="sm" className="gap-1.5">
+                    <UserPlus className="w-4 h-4" />
+                    <span>Register</span>
                   </Button>
                 </Link>
               </>
             ) : isAdmin ? (
+              /* Administrator navigation: Login/Register removed, Profile + Logout shown */
               <>
                 <Link
                   href="/admin"
@@ -188,24 +233,35 @@ export function Navbar() {
                   Manage Workers
                 </Link>
                 <div className="h-5 w-px bg-slate-200 mx-2" />
+
+                {/* Profile Section + Logout Button */}
                 <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-800" />
-                    <span className="truncate max-w-[120px]">{displayName}</span>
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                    <ProfileAvatar />
+                    <div className="flex flex-col text-left">
+                      <span className="font-bold text-slate-900 truncate max-w-[120px] leading-tight">
+                        {displayName}
+                      </span>
+                      <span className="text-[10px] uppercase font-bold text-emerald-800 tracking-wider">
+                        Administrator
+                      </span>
+                    </div>
                   </div>
+
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={handleLogout}
                     isLoading={isLoggingOut}
-                    className="text-slate-600 hover:text-rose-700 hover:bg-rose-50"
+                    className="text-slate-600 hover:text-rose-700 hover:bg-rose-50 gap-1.5"
                   >
-                    <LogOut className="w-4 h-4 mr-1.5" />
-                    Log Out
+                    <LogOut className="w-4 h-4" />
+                    <span>Log Out</span>
                   </Button>
                 </div>
               </>
             ) : isWorker ? (
+              /* Field Worker navigation: Login/Register removed, Profile + Logout shown */
               <>
                 <Link
                   href="/worker"
@@ -219,24 +275,35 @@ export function Navbar() {
                   My Tasks
                 </Link>
                 <div className="h-5 w-px bg-slate-200 mx-2" />
+
+                {/* Profile Section + Logout Button */}
                 <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
-                    <HardHat className="w-3.5 h-3.5 text-amber-700" />
-                    <span className="truncate max-w-[120px]">{displayName}</span>
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                    <ProfileAvatar />
+                    <div className="flex flex-col text-left">
+                      <span className="font-bold text-slate-900 truncate max-w-[120px] leading-tight">
+                        {displayName}
+                      </span>
+                      <span className="text-[10px] uppercase font-bold text-amber-700 tracking-wider">
+                        Field Worker
+                      </span>
+                    </div>
                   </div>
+
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={handleLogout}
                     isLoading={isLoggingOut}
-                    className="text-slate-600 hover:text-rose-700 hover:bg-rose-50"
+                    className="text-slate-600 hover:text-rose-700 hover:bg-rose-50 gap-1.5"
                   >
-                    <LogOut className="w-4 h-4 mr-1.5" />
-                    Log Out
+                    <LogOut className="w-4 h-4" />
+                    <span>Log Out</span>
                   </Button>
                 </div>
               </>
             ) : (
+              /* Citizen navigation: Login/Register removed, Profile + Logout shown */
               <>
                 <Link
                   href="/dashboard"
@@ -263,23 +330,34 @@ export function Navbar() {
                 <Link href="/complaints/new">
                   <Button variant="primary" size="sm" className="ml-1 gap-1.5">
                     <PlusCircle className="w-4 h-4" />
-                    Report Waste
+                    <span>Report Waste</span>
                   </Button>
                 </Link>
                 <div className="h-5 w-px bg-slate-200 mx-2" />
+
+                {/* Profile Section + Logout Button */}
                 <div className="flex items-center gap-3">
-                  <span className="text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 truncate max-w-[120px]">
-                    {displayName}
-                  </span>
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                    <ProfileAvatar />
+                    <div className="flex flex-col text-left">
+                      <span className="font-bold text-slate-900 truncate max-w-[120px] leading-tight">
+                        {displayName}
+                      </span>
+                      <span className="text-[10px] uppercase font-bold text-emerald-800 tracking-wider">
+                        Citizen
+                      </span>
+                    </div>
+                  </div>
+
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={handleLogout}
                     isLoading={isLoggingOut}
-                    className="text-slate-600 hover:text-rose-700 hover:bg-rose-50"
+                    className="text-slate-600 hover:text-rose-700 hover:bg-rose-50 gap-1.5"
                   >
-                    <LogOut className="w-4 h-4 mr-1.5" />
-                    Log Out
+                    <LogOut className="w-4 h-4" />
+                    <span>Log Out</span>
                   </Button>
                 </div>
               </>
@@ -308,6 +386,7 @@ export function Navbar() {
       {isMobileMenuOpen && (
         <div className="md:hidden border-t border-slate-200 bg-white px-4 pt-3 pb-6 space-y-3 shadow-lg animate-in slide-in-from-top duration-200">
           {!isSignedIn ? (
+            /* Mobile logged-out: Login & Register clearly shown */
             <div className="flex flex-col space-y-2">
               <Link
                 href="/"
@@ -329,7 +408,8 @@ export function Navbar() {
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="w-full"
                 >
-                  <Button variant="outline" className="w-full">
+                  <Button variant="outline" className="w-full gap-2">
+                    <LogIn className="w-4 h-4" />
                     Log In
                   </Button>
                 </Link>
@@ -338,20 +418,23 @@ export function Navbar() {
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="w-full"
                 >
-                  <Button variant="primary" className="w-full">
+                  <Button variant="primary" className="w-full gap-2">
+                    <UserPlus className="w-4 h-4" />
                     Register
                   </Button>
                 </Link>
               </div>
             </div>
           ) : isAdmin ? (
+            /* Mobile Admin: Login/Register removed, Profile + Logout shown */
             <div className="flex flex-col space-y-2">
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 mb-1 flex items-center justify-between">
-                <div>
-                  <p className="text-xs text-slate-500 font-medium">Administrator</p>
-                  <p className="text-sm font-bold text-slate-900">{displayName}</p>
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 mb-1 flex items-center gap-3">
+                <ProfileAvatar />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-slate-900 truncate">{displayName}</p>
+                  <p className="text-xs text-slate-500 truncate">{user?.emailAddresses[0]?.emailAddress}</p>
                 </div>
-                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">
+                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 shrink-0">
                   Admin
                 </span>
               </div>
@@ -380,21 +463,23 @@ export function Navbar() {
                   variant="outline"
                   onClick={handleLogout}
                   isLoading={isLoggingOut}
-                  className="w-full text-rose-700 hover:bg-rose-50 border-rose-200"
+                  className="w-full text-rose-700 hover:bg-rose-50 border-rose-200 gap-2"
                 >
-                  <LogOut className="w-4 h-4 mr-2" />
+                  <LogOut className="w-4 h-4" />
                   Log Out
                 </Button>
               </div>
             </div>
           ) : isWorker ? (
+            /* Mobile Worker: Login/Register removed, Profile + Logout shown */
             <div className="flex flex-col space-y-2">
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 mb-1 flex items-center justify-between">
-                <div>
-                  <p className="text-xs text-slate-500 font-medium">Field Operations</p>
-                  <p className="text-sm font-bold text-slate-900">{displayName}</p>
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 mb-1 flex items-center gap-3">
+                <ProfileAvatar />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-slate-900 truncate">{displayName}</p>
+                  <p className="text-xs text-slate-500 truncate">{user?.emailAddresses[0]?.emailAddress}</p>
                 </div>
-                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 shrink-0">
                   Worker
                 </span>
               </div>
@@ -413,18 +498,25 @@ export function Navbar() {
                   variant="outline"
                   onClick={handleLogout}
                   isLoading={isLoggingOut}
-                  className="w-full text-rose-700 hover:bg-rose-50 border-rose-200"
+                  className="w-full text-rose-700 hover:bg-rose-50 border-rose-200 gap-2"
                 >
-                  <LogOut className="w-4 h-4 mr-2" />
+                  <LogOut className="w-4 h-4" />
                   Log Out
                 </Button>
               </div>
             </div>
           ) : (
+            /* Mobile Citizen: Login/Register removed, Profile + Logout shown */
             <div className="flex flex-col space-y-2">
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 mb-1">
-                <p className="text-xs text-slate-500 font-medium">Signed in as Citizen</p>
-                <p className="text-sm font-bold text-slate-900">{displayName}</p>
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 mb-1 flex items-center gap-3">
+                <ProfileAvatar />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-slate-900 truncate">{displayName}</p>
+                  <p className="text-xs text-slate-500 truncate">{user?.emailAddresses[0]?.emailAddress}</p>
+                </div>
+                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 shrink-0">
+                  Citizen
+                </span>
               </div>
               <Link
                 href="/dashboard"
@@ -463,9 +555,9 @@ export function Navbar() {
                   variant="outline"
                   onClick={handleLogout}
                   isLoading={isLoggingOut}
-                  className="w-full text-rose-700 hover:bg-rose-50 border-rose-200"
+                  className="w-full text-rose-700 hover:bg-rose-50 border-rose-200 gap-2"
                 >
-                  <LogOut className="w-4 h-4 mr-2" />
+                  <LogOut className="w-4 h-4" />
                   Log Out
                 </Button>
               </div>
