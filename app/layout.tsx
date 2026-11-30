@@ -22,10 +22,11 @@ export default function RootLayout({
   return (
     <ClerkProvider
       publishableKey={publishableKey}
+      signInFallbackRedirectUrl="/auth-redirect"
+      signUpFallbackRedirectUrl="/auth-redirect"
       appearance={{
         variables: {
           colorPrimary: "#14532D",
-          colorText: "#0F172A",
           fontFamily: "Inter, sans-serif",
           borderRadius: "0.75rem",
         },

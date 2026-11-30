@@ -24,9 +24,9 @@ import {
 } from "lucide-react";
 
 interface WorkerTaskDetailPageProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 
 export const dynamic = "force-dynamic";
@@ -34,11 +34,12 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
 }: WorkerTaskDetailPageProps): Promise<Metadata> {
+  const { id } = await params;
   const supabase = getServiceSupabase();
   const { data } = await supabase
     .from("complaints")
     .select("title")
-    .eq("id", params.id)
+    .eq("id", id)
     .single();
 
   const complaint = data as { title?: string } | null;
@@ -54,10 +55,11 @@ export async function generateMetadata({
 export default async function WorkerTaskDetailPage({
   params,
 }: WorkerTaskDetailPageProps) {
+  const { id } = await params;
   const { appUser, role } = await getCurrentAppUser();
 
   if (!appUser || (role !== "worker" && role !== "admin")) {
-    redirect(`/login?redirect=/worker/tasks/${params.id}`);
+    redirect(`/login?redirect=/worker/tasks/${id}`);
   }
 
   const supabase = getServiceSupabase();
@@ -65,7 +67,7 @@ export default async function WorkerTaskDetailPage({
   const { data: complaint, error } = await supabase
     .from("complaints")
     .select("*, users:user_id(*)")
-    .eq("id", params.id)
+    .eq("id", id)
     .single();
 
   if (error || !complaint) {

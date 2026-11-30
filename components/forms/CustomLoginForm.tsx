@@ -7,52 +7,63 @@ import { useSignIn } from "@clerk/nextjs";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { LogIn, KeyRound, Mail, AlertCircle } from "lucide-react";
+import { LogIn, CheckCircle2, RotateCcw } from "lucide-react";
 
 export function CustomLoginForm() {
-  const { isLoaded, signIn, setActive } = useSignIn();
+  const { signIn, errors, fetchStatus } = useSignIn();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [code, setCode] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
-  const [isLoading, setIsLoading] = React.useState(false);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const router = useRouter();
 
-  // Check if Clerk publishable key is configured
-  const publishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
-  const isKeyMissing =
-    !publishableKey ||
-    publishableKey.includes("placeholder") ||
-    publishableKey.includes("ZXhhbXBsZS");
+  const isBusy = isSubmitting || fetchStatus === "fetching";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (isKeyMissing) {
-      setError(
-        "Clerk Publishable Key is missing. Please add your NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY to your .env.local file from https://dashboard.clerk.com"
-      );
-      return;
-    }
-
-    if (!isLoaded || !signIn) {
+    if (!signIn) {
       setError("Authentication service is initializing. Please wait a moment.");
       return;
     }
 
-    setIsLoading(true);
+    setIsSubmitting(true);
     setError(null);
 
     try {
-      const result = await signIn.create({
-        identifier: email.trim(),
+      const { error: signInError } = await signIn.password({
+        emailAddress: email.trim(),
         password,
       });
 
-      if (result.status === "complete") {
-        await setActive({ session: result.createdSessionId });
-        router.push("/auth-redirect");
+      if (signInError) {
+        setError(
+          signInError.longMessage ||
+          signInError.message ||
+          "Invalid email address or password. Please try again."
+        );
+        return;
+      }
+
+      if (signIn.status === "complete") {
+        await signIn.finalize({
+          navigate: ({ decorateUrl }) => {
+            const url = decorateUrl("/auth-redirect");
+            if (url.startsWith("http")) {
+              window.location.href = url;
+            } else {
+              router.push(url);
+            }
+          },
+        });
+      } else if (
+        signIn.status === "needs_second_factor" ||
+        signIn.status === "needs_client_trust"
+      ) {
+        await signIn.mfa.sendEmailCode();
       } else {
-        console.log("Clerk sign in status:", result.status);
+        console.warn("Sign-in status not complete:", signIn.status);
         setError("Sign-in incomplete. Please check your credentials.");
       }
     } catch (err: any) {
@@ -64,24 +75,124 @@ export function CustomLoginForm() {
         "Invalid email address or password. Please try again.";
       setError(message);
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
-  return (
-    <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 shadow-md space-y-6">
-      {isKeyMissing && (
-        <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 space-y-1">
-          <p className="font-bold flex items-center gap-1.5">
-            <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
-            Clerk Configuration Required
-          </p>
-          <p>
-            Please set your <code className="bg-white px-1 py-0.5 rounded border border-amber-200 font-mono">NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY</code> in <code className="bg-white px-1 py-0.5 rounded border border-amber-200 font-mono">.env.local</code> to enable live authentication.
+  const handleVerifyMfa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!signIn) return;
+
+    setIsSubmitting(true);
+    setError(null);
+
+    try {
+      const { error: verifyError } = await signIn.mfa.verifyEmailCode({
+        code: code.trim(),
+      });
+
+      if (verifyError) {
+        setError(
+          verifyError.longMessage ||
+          verifyError.message ||
+          "Invalid verification code. Please check your email."
+        );
+        return;
+      }
+
+      if (signIn.status === "complete") {
+        await signIn.finalize({
+          navigate: ({ decorateUrl }) => {
+            const url = decorateUrl("/auth-redirect");
+            if (url.startsWith("http")) {
+              window.location.href = url;
+            } else {
+              router.push(url);
+            }
+          },
+        });
+      }
+    } catch (err: any) {
+      setError(err?.message || "Verification failed. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleReset = async () => {
+    if (!signIn) return;
+    await signIn.reset();
+    setCode("");
+    setError(null);
+  };
+
+  // Render two-step MFA verification if required
+  if (
+    signIn?.status === "needs_second_factor" ||
+    signIn?.status === "needs_client_trust"
+  ) {
+    return (
+      <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 shadow-md space-y-6">
+        <div className="text-center space-y-2">
+          <h2 className="text-xl font-bold text-slate-900">
+            Two-Step Verification
+          </h2>
+          <p className="text-sm text-slate-500">
+            A verification code was sent to your registered email address.
           </p>
         </div>
-      )}
 
+        {error && (
+          <InlineAlert
+            type="error"
+            title="Verification Error"
+            message={error}
+            onClose={() => setError(null)}
+          />
+        )}
+
+        <form onSubmit={handleVerifyMfa} className="space-y-4">
+          <Input
+            label="Verification Code"
+            type="text"
+            placeholder="Enter 6-digit code"
+            required
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            autoFocus
+          />
+
+          <div className="pt-2 space-y-2">
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              isLoading={isBusy}
+              className="w-full gap-2 justify-center shadow-xs"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>Verify & Continue</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              onClick={handleReset}
+              className="w-full gap-2 justify-center"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>Start Over</span>
+            </Button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  // Standard email + password form
+  return (
+    <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 shadow-md space-y-6">
       {error && (
         <InlineAlert
           type="error"
@@ -101,6 +212,7 @@ export function CustomLoginForm() {
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
           autoFocus
+          error={errors?.fields?.identifier?.message}
         />
 
         <Input
@@ -111,6 +223,7 @@ export function CustomLoginForm() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
+          error={errors?.fields?.password?.message}
         />
 
         <div className="pt-2">
@@ -118,7 +231,7 @@ export function CustomLoginForm() {
             type="submit"
             variant="primary"
             size="lg"
-            isLoading={isLoading}
+            isLoading={isBusy}
             className="w-full gap-2 justify-center shadow-xs"
           >
             <LogIn className="w-4 h-4" />

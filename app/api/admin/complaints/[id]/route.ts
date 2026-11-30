@@ -5,9 +5,10 @@ import { adminUpdateSchema } from "@/lib/validations/complaint";
 
 export async function PATCH(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const { appUser, role } = await getCurrentAppUser();
 
     if (role !== "admin" || !appUser) {
@@ -45,7 +46,7 @@ export async function PATCH(
     const { data: updatedComplaint, error: updateError } = await supabase
       .from("complaints")
       .update(updatePayload)
-      .eq("id", params.id)
+      .eq("id", id)
       .select("*, users:user_id(*), assigned_worker:assigned_worker_id(*)")
       .single();
 
@@ -56,7 +57,7 @@ export async function PATCH(
     // Record task assignment history if a worker is assigned
     if (assigned_worker_id) {
       await supabase.from("task_assignments").insert({
-        complaint_id: params.id,
+        complaint_id: id,
         worker_id: assigned_worker_id,
         assigned_by: appUser.id,
         notes: admin_remarks || null,

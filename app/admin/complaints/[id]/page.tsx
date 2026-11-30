@@ -9,9 +9,9 @@ import { Button } from "@/components/ui/Button";
 import { AlertCircle } from "lucide-react";
 
 interface AdminComplaintDetailPageProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 
 export const dynamic = "force-dynamic";
@@ -19,11 +19,12 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
 }: AdminComplaintDetailPageProps): Promise<Metadata> {
+  const { id } = await params;
   const supabase = getServiceSupabase();
   const { data } = await supabase
     .from("complaints")
     .select("title")
-    .eq("id", params.id)
+    .eq("id", id)
     .single();
 
   const complaint = data as { title?: string } | null;
@@ -39,10 +40,11 @@ export async function generateMetadata({
 export default async function AdminComplaintDetailPage({
   params,
 }: AdminComplaintDetailPageProps) {
+  const { id } = await params;
   const { appUser, role } = await getCurrentAppUser();
 
   if (!appUser || role !== "admin") {
-    redirect(`/login?redirect=/admin/complaints/${params.id}`);
+    redirect(`/login?redirect=/admin/complaints/${id}`);
   }
 
   const supabase = getServiceSupabase();
@@ -51,7 +53,7 @@ export default async function AdminComplaintDetailPage({
   const { data: complaint, error } = await supabase
     .from("complaints")
     .select("*, users:user_id(*), assigned_worker:assigned_worker_id(*)")
-    .eq("id", params.id)
+    .eq("id", id)
     .single();
 
   // Fetch all workers for assignment dropdown

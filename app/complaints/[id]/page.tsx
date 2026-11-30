@@ -9,9 +9,9 @@ import { ArrowLeft, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
 interface ComplaintDetailPageProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 
 export const dynamic = "force-dynamic";
@@ -19,11 +19,12 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
 }: ComplaintDetailPageProps): Promise<Metadata> {
+  const { id } = await params;
   const supabase = getServiceSupabase();
   const { data } = await supabase
     .from("complaints")
     .select("title")
-    .eq("id", params.id)
+    .eq("id", id)
     .single();
 
   const complaint = data as { title?: string } | null;
@@ -39,10 +40,11 @@ export async function generateMetadata({
 export default async function ComplaintDetailPage({
   params,
 }: ComplaintDetailPageProps) {
+  const { id } = await params;
   const { appUser, role } = await getCurrentAppUser();
 
   if (!appUser) {
-    redirect(`/login?redirect=/complaints/${params.id}`);
+    redirect(`/login?redirect=/complaints/${id}`);
   }
 
   const supabase = getServiceSupabase();
@@ -51,7 +53,7 @@ export default async function ComplaintDetailPage({
   const { data: complaint, error } = await supabase
     .from("complaints")
     .select("*, assigned_worker:assigned_worker_id(id, full_name, email)")
-    .eq("id", params.id)
+    .eq("id", id)
     .single();
 
   // Access control: admins can view all, workers can view assigned, citizens can view their own

@@ -4,9 +4,10 @@ import { getServiceSupabase } from "@/lib/supabase/server";
 
 export async function POST(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const { appUser, role } = await getCurrentAppUser();
 
     if (!appUser || (role !== "worker" && role !== "admin")) {
@@ -31,7 +32,7 @@ export async function POST(
     const { data: complaint, error: fetchError } = await supabase
       .from("complaints")
       .select("*")
-      .eq("id", params.id)
+      .eq("id", id)
       .single();
 
     if (fetchError || !complaint) {
@@ -63,7 +64,7 @@ export async function POST(
         completed_at: new Date().toISOString(),
         admin_remarks: updatedRemarks || null,
       })
-      .eq("id", params.id)
+      .eq("id", id)
       .select("*, users:user_id(*), assigned_worker:assigned_worker_id(*)")
       .single();
 

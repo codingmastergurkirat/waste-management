@@ -10,33 +10,22 @@ import { InlineAlert } from "@/components/ui/InlineAlert";
 import { UserPlus, CheckCircle2, AlertCircle, Mail } from "lucide-react";
 
 export function CustomRegisterForm() {
-  const { isLoaded, signUp, setActive } = useSignUp();
+  const { signUp, errors, fetchStatus } = useSignUp();
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [pendingVerification, setPendingVerification] = React.useState(false);
   const [code, setCode] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
-  const [isLoading, setIsLoading] = React.useState(false);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const router = useRouter();
 
-  const publishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
-  const isKeyMissing =
-    !publishableKey ||
-    publishableKey.includes("placeholder") ||
-    publishableKey.includes("ZXhhbXBsZS");
+  const isBusy = isSubmitting || fetchStatus === "fetching";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (isKeyMissing) {
-      setError(
-        "Clerk Publishable Key is missing. Please add your NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY to your .env.local file from https://dashboard.clerk.com"
-      );
-      return;
-    }
-
-    if (!isLoaded || !signUp) {
+    if (!signUp) {
       setError("Registration service is initializing. Please wait a moment.");
       return;
     }
@@ -46,7 +35,7 @@ export function CustomRegisterForm() {
       return;
     }
 
-    setIsLoading(true);
+    setIsSubmitting(true);
     setError(null);
 
     const nameParts = fullName.trim().split(" ");
@@ -54,15 +43,33 @@ export function CustomRegisterForm() {
     const lastName = nameParts.slice(1).join(" ") || "";
 
     try {
-      await signUp.create({
+      const { error: signUpError } = await signUp.password({
         emailAddress: email.trim(),
         password,
         firstName,
         lastName,
       });
 
+      if (signUpError) {
+        setError(
+          signUpError.longMessage ||
+          signUpError.message ||
+          "Registration failed. Please check your details and try again."
+        );
+        return;
+      }
+
       // Send verification code
-      await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
+      const { error: sendError } = await signUp.verifications.sendEmailCode();
+      if (sendError) {
+        setError(
+          sendError.longMessage ||
+          sendError.message ||
+          "Failed to send email verification code."
+        );
+        return;
+      }
+
       setPendingVerification(true);
     } catch (err: any) {
       console.error("Sign-up error:", err);
@@ -73,27 +80,44 @@ export function CustomRegisterForm() {
         "Registration failed. Please check your details and try again.";
       setError(message);
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isLoaded || !signUp) return;
+    if (!signUp) return;
 
-    setIsLoading(true);
+    setIsSubmitting(true);
     setError(null);
 
     try {
-      const completeSignUp = await signUp.attemptEmailAddressVerification({
+      const { error: verifyError } = await signUp.verifications.verifyEmailCode({
         code: code.trim(),
       });
 
-      if (completeSignUp.status === "complete") {
-        await setActive({ session: completeSignUp.createdSessionId });
-        router.push("/auth-redirect");
+      if (verifyError) {
+        setError(
+          verifyError.longMessage ||
+          verifyError.message ||
+          "Invalid verification code. Please check your email."
+        );
+        return;
+      }
+
+      if (signUp.status === "complete") {
+        await signUp.finalize({
+          navigate: ({ decorateUrl }) => {
+            const url = decorateUrl("/auth-redirect");
+            if (url.startsWith("http")) {
+              window.location.href = url;
+            } else {
+              router.push(url);
+            }
+          },
+        });
       } else {
-        console.log("Verification status:", completeSignUp.status);
+        console.warn("Sign-up status after verification:", signUp.status);
         setError("Verification incomplete. Please check the code.");
       }
     } catch (err: any) {
@@ -105,7 +129,7 @@ export function CustomRegisterForm() {
         "Invalid verification code. Please check your email.";
       setError(message);
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -146,7 +170,7 @@ export function CustomRegisterForm() {
             type="submit"
             variant="primary"
             size="lg"
-            isLoading={isLoading}
+            isLoading={isBusy}
             className="w-full gap-2 justify-center"
           >
             <CheckCircle2 className="w-4 h-4" />
@@ -159,18 +183,6 @@ export function CustomRegisterForm() {
 
   return (
     <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 shadow-md space-y-6">
-      {isKeyMissing && (
-        <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 space-y-1">
-          <p className="font-bold flex items-center gap-1.5">
-            <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
-            Clerk Configuration Required
-          </p>
-          <p>
-            Please set your <code className="bg-white px-1 py-0.5 rounded border border-amber-200 font-mono">NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY</code> in <code className="bg-white px-1 py-0.5 rounded border border-amber-200 font-mono">.env.local</code> to enable live authentication.
-          </p>
-        </div>
-      )}
-
       {error && (
         <InlineAlert
           type="error"
@@ -199,6 +211,7 @@ export function CustomRegisterForm() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
+          error={errors?.fields?.emailAddress?.message}
         />
 
         <Input
@@ -210,6 +223,7 @@ export function CustomRegisterForm() {
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="new-password"
           helperText="Must be at least 8 characters long."
+          error={errors?.fields?.password?.message}
         />
 
         <div className="pt-2">
@@ -217,7 +231,7 @@ export function CustomRegisterForm() {
             type="submit"
             variant="primary"
             size="lg"
-            isLoading={isLoading}
+            isLoading={isBusy}
             className="w-full gap-2 justify-center shadow-xs"
           >
             <UserPlus className="w-4 h-4" />
