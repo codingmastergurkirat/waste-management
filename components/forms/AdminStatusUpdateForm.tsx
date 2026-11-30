@@ -9,21 +9,22 @@ import {
   AdminUpdateFormData,
   COMPLAINT_STATUSES,
 } from "@/lib/validations/complaint";
-import { Complaint, ComplaintStatus } from "@/types/database.types";
-import { createClient } from "@/lib/supabase/client";
+import { Complaint, User } from "@/types/database.types";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { ShieldCheck, Save, CheckCircle2 } from "lucide-react";
+import { Save, HardHat } from "lucide-react";
 
 export interface AdminStatusUpdateFormProps {
   complaint: Complaint;
+  workers?: User[];
   onUpdated?: (updated: Complaint) => void;
 }
 
 export function AdminStatusUpdateForm({
   complaint,
+  workers = [],
   onUpdated,
 }: AdminStatusUpdateFormProps) {
   const router = useRouter();
@@ -31,17 +32,17 @@ export function AdminStatusUpdateForm({
   const [saveSuccess, setSaveSuccess] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
 
-  const supabase = createClient();
-
   const {
     register,
     handleSubmit,
+    setValue,
     watch,
-    formState: { errors, isDirty },
+    formState: { errors },
   } = useForm<AdminUpdateFormData>({
     resolver: zodResolver(adminUpdateSchema),
     defaultValues: {
       status: complaint.status,
+      assigned_worker_id: complaint.assigned_worker_id || "",
       admin_remarks: complaint.admin_remarks || "",
     },
   });
@@ -52,32 +53,28 @@ export function AdminStatusUpdateForm({
       setSaveError(null);
       setSaveSuccess(false);
 
-      const remarksToSave =
-        data.admin_remarks && data.admin_remarks.trim().length > 0
-          ? data.admin_remarks.trim()
-          : null;
+      const res = await fetch(`/api/admin/complaints/${complaint.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: data.status,
+          admin_remarks: data.admin_remarks,
+          assigned_worker_id: data.assigned_worker_id || null,
+        }),
+      });
 
-      const { data: updatedData, error } = await supabase
-        .from("complaints")
-        .update({
-          status: data.status as ComplaintStatus,
-          admin_remarks: remarksToSave,
-        })
-        .eq("id", complaint.id)
-        .select("*, profiles(*)")
-        .single();
+      const resData = await res.json();
 
-      if (error) {
-        throw new Error(error.message || "Failed to update complaint status.");
+      if (!res.ok) {
+        throw new Error(resData.error || "Failed to update complaint status.");
       }
 
       setSaveSuccess(true);
-      if (onUpdated && updatedData) {
-        onUpdated(updatedData as Complaint);
+      if (onUpdated && resData.complaint) {
+        onUpdated(resData.complaint as Complaint);
       }
       router.refresh();
 
-      // Clear success indicator after 4 seconds
       setTimeout(() => {
         setSaveSuccess(false);
       }, 4000);
@@ -90,13 +87,21 @@ export function AdminStatusUpdateForm({
     }
   };
 
+  const workerOptions = [
+    { value: "", label: "-- Unassigned --" },
+    ...workers.map((w) => ({
+      value: w.id,
+      label: `${w.full_name} (${w.email})`,
+    })),
+  ];
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       {saveSuccess && (
         <InlineAlert
           type="success"
           title="Status Updated Successfully"
-          message="The complaint status and administrator remarks have been updated in the database and synchronized to the citizen in real time."
+          message="The complaint status, assigned worker, and remarks have been updated and synchronized in real time."
         />
       )}
 
@@ -119,17 +124,24 @@ export function AdminStatusUpdateForm({
             value: status,
             label: status,
           }))}
-          helperText="Change status to notify citizen of progress."
+          helperText="Change status to notify citizen and update pipeline."
+        />
+
+        <Select
+          label="Assign Field Worker"
+          {...register("assigned_worker_id")}
+          options={workerOptions}
+          helperText="Assign a municipal field worker. Assigning a worker will automatically transition status to In Progress."
         />
       </div>
 
       <Textarea
         label="Administrator Remarks / Action Notes"
-        placeholder="e.g. Sanitation crew #12 dispatched with vacuum truck. Estimated cleanup within 4 hours..."
+        placeholder="e.g. Sanitation crew dispatched with pickup vehicle. Estimated cleanup within 4 hours..."
         rows={4}
         {...register("admin_remarks")}
         error={errors.admin_remarks?.message}
-        helperText="Explain the resolution status or reason for action taken. Visible to the citizen."
+        helperText="Explain the resolution status or action instructions. Visible to both citizen and field personnel."
       />
 
       <div className="pt-2 flex items-center justify-end gap-3">

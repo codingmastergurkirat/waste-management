@@ -43,13 +43,13 @@ export function AdminComplaintsList({
         async (payload) => {
           if (payload.eventType === "INSERT") {
             const newComplaint = payload.new as Complaint;
-            const { data: profile } = await supabase
-              .from("profiles")
+            const { data: userRecord } = await supabase
+              .from("users")
               .select("*")
               .eq("id", newComplaint.user_id)
               .single();
             setComplaints((prev) => [
-              { ...newComplaint, profiles: profile },
+              { ...newComplaint, users: userRecord, profiles: userRecord },
               ...prev,
             ]);
           } else if (payload.eventType === "UPDATE") {

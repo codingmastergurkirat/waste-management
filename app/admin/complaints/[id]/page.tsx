@@ -1,8 +1,9 @@
 import { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { Complaint, Profile } from "@/types/database.types";
+import { redirect } from "next/navigation";
+import { getCurrentAppUser } from "@/lib/clerk/server";
+import { getServiceSupabase } from "@/lib/supabase/server";
+import { Complaint, User } from "@/types/database.types";
 import { AdminComplaintManageClient } from "@/components/admin/AdminComplaintManageClient";
 import { Button } from "@/components/ui/Button";
 import { AlertCircle } from "lucide-react";
@@ -18,7 +19,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
 }: AdminComplaintDetailPageProps): Promise<Metadata> {
-  const supabase = createClient();
+  const supabase = getServiceSupabase();
   const { data } = await supabase
     .from("complaints")
     .select("title")
@@ -31,42 +32,36 @@ export async function generateMetadata({
     title: complaint?.title
       ? `Manage: ${complaint.title} | Admin Portal`
       : "Manage Complaint | Admin Portal",
-    description: "Update complaint status and provide official administrator remarks.",
+    description: "Update complaint status, assign workers, and provide remarks.",
   };
 }
 
 export default async function AdminComplaintDetailPage({
   params,
 }: AdminComplaintDetailPageProps) {
-  const supabase = createClient();
+  const { appUser, role } = await getCurrentAppUser();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
+  if (!appUser || role !== "admin") {
     redirect(`/login?redirect=/admin/complaints/${params.id}`);
   }
 
-  // Verify administrator role
-  const { data: profileData } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .single();
+  const supabase = getServiceSupabase();
 
-  const profile = profileData as Profile | null;
-
-  if (profile?.role !== "admin") {
-    redirect("/dashboard?error=unauthorized");
-  }
-
-  // Fetch the complaint with the reporting citizen's profile
+  // Fetch the complaint with citizen and assigned worker
   const { data: complaint, error } = await supabase
     .from("complaints")
-    .select("*, profiles(*)")
+    .select("*, users:user_id(*), assigned_worker:assigned_worker_id(*)")
     .eq("id", params.id)
     .single();
+
+  // Fetch all workers for assignment dropdown
+  const { data: workersData } = await supabase
+    .from("users")
+    .select("*")
+    .eq("role", "worker")
+    .order("full_name", { ascending: true });
+
+  const workers = (workersData as User[]) || [];
 
   if (error || !complaint) {
     return (
@@ -96,7 +91,10 @@ export default async function AdminComplaintDetailPage({
   return (
     <div className="flex-1 py-8 sm:py-12 bg-slate-50">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <AdminComplaintManageClient initialComplaint={complaint as Complaint} />
+        <AdminComplaintManageClient
+          initialComplaint={complaint as Complaint}
+          workers={workers}
+        />
       </div>
     </div>
   );

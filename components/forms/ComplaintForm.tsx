@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import Image from "next/image";
+import { useUser } from "@clerk/nextjs";
 import {
   complaintSchema,
   ComplaintFormData,
@@ -24,9 +25,14 @@ import {
   AlertCircle,
   ArrowRight,
   Send,
+  MapPin,
+  Navigation,
+  Loader2,
+  CheckCircle2,
 } from "lucide-react";
 
 export function ComplaintForm() {
+  const { user } = useUser();
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
   const [fileError, setFileError] = React.useState<string | null>(null);
@@ -41,13 +47,22 @@ export function ComplaintForm() {
     null
   );
 
+  // Geolocation state
+  const [isLocating, setIsLocating] = React.useState(false);
+  const [geoStatus, setGeoStatus] = React.useState<"idle" | "success" | "failed">(
+    "idle"
+  );
+  const [coords, setCoords] = React.useState<{ lat: number; lng: number } | null>(
+    null
+  );
+
   const supabase = createClient();
 
   const {
     register,
     handleSubmit,
+    setValue,
     reset,
-    watch,
     formState: { errors },
   } = useForm<ComplaintFormData>({
     resolver: zodResolver(complaintSchema),
@@ -56,10 +71,64 @@ export function ComplaintForm() {
       description: "",
       waste_type: "Household Waste",
       location: "",
+      latitude: null,
+      longitude: null,
     },
   });
 
-  const formValues = watch();
+  // Attempt automatic geolocation on mount
+  React.useEffect(() => {
+    detectLocation();
+  }, []);
+
+  const detectLocation = () => {
+    if (!navigator.geolocation) {
+      setGeoStatus("failed");
+      return;
+    }
+
+    setIsLocating(true);
+    setGeoStatus("idle");
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        setCoords({ lat, lng });
+        setValue("latitude", lat);
+        setValue("longitude", lng);
+
+        try {
+          // Attempt reverse geocoding via OpenStreetMap Nominatim
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`,
+            { headers: { "Accept-Language": "en" } }
+          );
+          if (res.ok) {
+            const data = await res.json();
+            if (data.display_name) {
+              setValue("location", data.display_name);
+              setGeoStatus("success");
+              setIsLocating(false);
+              return;
+            }
+          }
+        } catch {
+          // Fallback if reverse geocode fails
+        }
+
+        setValue("location", `Coordinates: ${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+        setGeoStatus("success");
+        setIsLocating(false);
+      },
+      (error) => {
+        console.warn("Geolocation detection failed:", error.message);
+        setGeoStatus("failed");
+        setIsLocating(false);
+      },
+      { timeout: 8000, enableHighAccuracy: true }
+    );
+  };
 
   // Handle file selection with validation (Max 5MB, JPG/PNG/WebP)
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -106,24 +175,13 @@ export function ComplaintForm() {
       setIsSubmitting(true);
       setSubmitError(null);
 
-      // 1. Get current authenticated user
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
-
-      if (userError || !user) {
-        setSubmitError("You must be logged in to submit a waste complaint.");
-        setIsConfirmModalOpen(false);
-        return;
-      }
-
       let uploadedImageUrl: string | null = null;
 
-      // 2. Upload image to Supabase Storage if attached
+      // 1. Upload image to Supabase Storage if attached
       if (selectedFile) {
         const fileExt = selectedFile.name.split(".").pop();
-        const fileName = `${user.id}/${Date.now()}-${Math.random()
+        const userId = user?.id || "anonymous";
+        const fileName = `${userId}/${Date.now()}-${Math.random()
           .toString(36)
           .substring(2, 8)}.${fileExt}`;
 
@@ -138,7 +196,6 @@ export function ComplaintForm() {
           throw new Error(`Failed to upload photo: ${uploadError.message}`);
         }
 
-        // Retrieve public URL from bucket
         const {
           data: { publicUrl },
         } = supabase.storage.from("complaint-images").getPublicUrl(fileName);
@@ -146,26 +203,25 @@ export function ComplaintForm() {
         uploadedImageUrl = publicUrl;
       }
 
-      // 3. Insert complaint record into Supabase PostgreSQL
-      const { data: insertedData, error: insertError } = await supabase
-        .from("complaints")
-        .insert({
-          user_id: user.id,
-          title: pendingFormData.title,
-          description: pendingFormData.description,
-          waste_type: pendingFormData.waste_type,
-          location: pendingFormData.location,
+      // 2. Insert complaint record via server API
+      const response = await fetch("/api/complaints", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...pendingFormData,
+          latitude: coords?.lat || pendingFormData.latitude || null,
+          longitude: coords?.lng || pendingFormData.longitude || null,
           image_url: uploadedImageUrl,
-          status: "Submitted",
-        })
-        .select("id")
-        .single();
+        }),
+      });
 
-      if (insertError) {
-        throw new Error(insertError.message || "Failed to create complaint record.");
+      const resData = await response.json();
+
+      if (!response.ok) {
+        throw new Error(resData.error || "Failed to create complaint record.");
       }
 
-      setCreatedComplaintId(insertedData.id);
+      setCreatedComplaintId(resData.id);
       setIsConfirmModalOpen(false);
       reset();
       handleRemoveImage();
@@ -204,7 +260,7 @@ export function ComplaintForm() {
                 <span className="font-semibold text-emerald-950 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded">
                   Submitted
                 </span>
-                . Our municipal operations team will review it shortly.
+                . Our municipal operations team will review and dispatch workers.
               </p>
             </div>
           </div>
@@ -250,14 +306,54 @@ export function ComplaintForm() {
             helperText="Select the type of waste requiring collection."
           />
 
-          <Input
-            label="Location or Address"
-            placeholder="e.g. 142 Elm Street, near City Park entrance"
-            required
-            {...register("location")}
-            error={errors.location?.message}
-            helperText="Specific street, landmark, or location description."
-          />
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="block text-sm font-semibold text-slate-800">
+                Location or Address <span className="text-rose-500">*</span>
+              </label>
+              <button
+                type="button"
+                onClick={detectLocation}
+                disabled={isLocating}
+                className="text-xs font-semibold text-emerald-900 hover:text-emerald-950 flex items-center gap-1 transition-colors"
+              >
+                {isLocating ? (
+                  <>
+                    <Loader2 className="w-3 h-3 animate-spin" /> Locating...
+                  </>
+                ) : (
+                  <>
+                    <Navigation className="w-3 h-3" /> Auto-Detect GPS
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div className="relative">
+              <Input
+                placeholder="e.g. 142 Elm Street, near City Park entrance"
+                required
+                {...register("location")}
+                error={errors.location?.message}
+              />
+            </div>
+
+            {geoStatus === "success" && (
+              <p className="text-[11px] text-emerald-800 font-medium flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                Location detected automatically via device GPS.
+              </p>
+            )}
+
+            {geoStatus === "failed" && (
+              <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
+                <span>
+                  Automatic location detection unavailable or permission denied. Please enter your location manually above.
+                </span>
+              </div>
+            )}
+          </div>
         </div>
 
         <Textarea
@@ -384,6 +480,14 @@ export function ComplaintForm() {
                 </p>
               </div>
             </div>
+            {coords && (
+              <div className="text-xs text-slate-500">
+                <span>GPS Coordinates: </span>
+                <span className="font-mono text-slate-700">
+                  {coords.lat.toFixed(6)}, {coords.lng.toFixed(6)}
+                </span>
+              </div>
+            )}
             <div>
               <span className="text-xs text-slate-500 font-medium uppercase tracking-wider">
                 Description
@@ -397,7 +501,9 @@ export function ComplaintForm() {
                 Photo Attachment
               </span>
               <p className="text-xs font-medium text-slate-800">
-                {selectedFile ? `${selectedFile.name} (${(selectedFile.size / 1024 / 1024).toFixed(2)} MB)` : "None attached"}
+                {selectedFile
+                  ? `${selectedFile.name} (${(selectedFile.size / 1024 / 1024).toFixed(2)} MB)`
+                  : "None attached"}
               </p>
             </div>
           </div>

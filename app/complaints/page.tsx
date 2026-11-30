@@ -1,7 +1,8 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentAppUser } from "@/lib/clerk/server";
+import { getServiceSupabase } from "@/lib/supabase/server";
 import { Complaint } from "@/types/database.types";
 import { ComplaintsListClient } from "@/components/complaints/ComplaintsListClient";
 import { Button } from "@/components/ui/Button";
@@ -15,21 +16,19 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function ComplaintsPage() {
-  const supabase = createClient();
+  const { appUser } = await getCurrentAppUser();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
+  if (!appUser) {
     redirect("/login");
   }
+
+  const supabase = getServiceSupabase();
 
   // Fetch all complaints for this citizen
   const { data: complaintsData } = await supabase
     .from("complaints")
     .select("*")
-    .eq("user_id", user.id)
+    .eq("user_id", appUser.id)
     .order("created_at", { ascending: false });
 
   const complaints: Complaint[] = (complaintsData as Complaint[]) || [];
@@ -77,7 +76,7 @@ export default async function ComplaintsPage() {
         {/* Complaints Client List with Filters and Realtime Subscription */}
         <ComplaintsListClient
           initialComplaints={complaints}
-          userId={user.id}
+          userId={appUser.id}
         />
       </div>
     </div>

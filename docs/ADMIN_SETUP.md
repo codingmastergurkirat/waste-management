@@ -1,67 +1,60 @@
-# Administrator Account Setup Guide
+# Administrator Setup & Operations Guide
 
-In this application, all newly registered users receive the `citizen` role by default. To create an administrator account, register a standard account first, then promote it to `admin` directly through Supabase.
-
-Follow the step-by-step instructions below.
+This guide describes how to initialize the municipal administrator account in Clerk and manage operations on the platform.
 
 ---
 
-## Step 1: Register an Account
+## 1. Initializing the Administrator Account
 
-1. Start the application locally or open your deployed application.
-2. Navigate to `/register` (or click **Get Started / Register** in the top navigation).
-3. Fill in the form:
-   - **Full Name**: e.g., `City Admin`
-   - **Email**: e.g., `admin@smartwaste.gov` (or your personal email)
-   - **Password**: at least 6 characters
-4. Submit the form.
-5. Your account is created with the default role `citizen`.
+As requested, the single municipal administrator account is initialized manually in Clerk:
 
----
-
-## Step 2: Find the User in Supabase
-
-1. Open your [Supabase Dashboard](https://supabase.com/dashboard).
-2. Go to **Authentication** > **Users** in the left sidebar.
-3. Locate the user you just registered using their email address.
-4. Copy the **User UID** (a UUID like `11111111-2222-3333-4444-555555555555`).
-
-Alternatively, you can view the user in the `profiles` table:
-1. Go to **Table Editor** > **profiles**.
-2. Find the row with matching `email` and copy the `id` column.
-
----
-
-## Step 3: Promote User to Administrator
-
-1. In Supabase, navigate to the **SQL Editor** (`>_` icon on the left sidebar).
-2. Click **New query**.
-3. Run the following SQL command, replacing `<USER_ID>` with the actual UUID copied in Step 2:
-
-```sql
-UPDATE public.profiles
-SET role = 'admin'
-WHERE id = '00000000-0000-0000-0000-000000000000'; -- <-- Replace with user's UUID
+### Step 1: Create Account in Clerk Dashboard
+1. Open the [Clerk Dashboard](https://dashboard.clerk.com/) &rarr; **Users**.
+2. Click **Create User**.
+3. Enter the administrator's email and password.
+4. Open the created user's detail page.
+5. In the **Metadata** section, under **Public metadata**, enter:
+```json
+{
+  "role": "admin"
+}
 ```
+6. Click **Save**.
 
-*Example with a concrete UUID:*
-```sql
-UPDATE public.profiles
-SET role = 'admin'
-WHERE id = '7b544d67-62e9-4e76-8fe1-955a8dcbf892';
-```
-
-4. Click **Run**. You will see: `Success. No rows returned` (or 1 row affected).
+### Step 2: Sign In
+1. Navigate to `/login` on your application.
+2. Sign in with the administrator credentials.
+3. The platform detects the `admin` role and routes directly to the **Admin Dashboard** (`/admin`).
 
 ---
 
-## Step 4: Verify Admin Access
+## 2. Managing Field Workers
 
-1. Return to the application in your browser.
-2. If you are already logged in, log out and log back in, or refresh the page so your session updates.
-3. You will automatically be redirected to `/admin`.
-4. You will see:
-   - The **Admin Dashboard** header with an `ADMIN` badge.
-   - Total complaints, submitted, in progress, and resolved metrics.
-   - The complaint moderation table and filters.
-   - Clicking on any complaint takes you to `/admin/complaints/[id]`, allowing you to change statuses and write administrator remarks.
+Field personnel accounts are created exclusively by the administrator:
+
+1. In the top navigation bar, click **Manage Workers** (or visit `/admin/workers`).
+2. Click **Create Worker Account**.
+3. Enter the worker's name, email, and password.
+4. The system provisions the account in Clerk with `role: "worker"` and registers them in the database.
+5. Copy the generated credentials and distribute them to the worker.
+
+---
+
+## 3. Reviewing Complaints & Assigning Workers
+
+1. Navigate to `/admin`.
+2. Inspect incoming citizen complaints by status, category, or keyword search.
+3. Click **View** on any complaint to open the management portal.
+4. In the **Assign Field Worker** dropdown, select an available field worker.
+5. (Optional) Provide dispatch remarks or special equipment instructions in the remarks textarea.
+6. Click **Save Changes**.
+
+The status automatically transitions to **In Progress**, and the task appears immediately on the assigned worker's dashboard.
+
+---
+
+## 4. Inspecting Cleanup Verification
+
+Once the worker fulfills the task and uploads proof:
+1. The status updates in real time to **Resolved**.
+2. Open the complaint in the Admin Portal to inspect the worker's uploaded cleanup photo and completion notes.

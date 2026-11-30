@@ -1,40 +1,54 @@
 # Smart Waste Management
 
-A clean, modern, fully responsive municipal civic operations web application built with **Next.js 14+ (App Router)**, **TypeScript**, **Tailwind CSS**, and **Supabase**.
+A clean, modern, fully responsive municipal civic operations web application built with **Next.js 14+ (App Router)**, **TypeScript**, **Tailwind CSS**, **Clerk Authentication**, and **Supabase Database & Storage**.
 
-This application provides an operations platform where citizens can report waste-related issues and track resolution progress in real time, while municipal administrators can review, filter, dispatch crews, update complaint statuses, and provide official remarks.
+This application coordinates three distinct municipal user roles:
+1. **Citizens**: Report unattended waste with automatic GPS geolocation and track cleanups in real time.
+2. **Municipal Administrators**: Moderate reports, provision field worker accounts, and dispatch assignments.
+3. **Field Workers**: Receive assigned tasks, navigate to problem sites, and submit verified cleanup photos to resolve complaints.
 
 ---
 
 ## Features
 
-### Citizen Portal
-- **Account Registration & Authentication**: Secure email/password sign-up and login powered by Supabase Auth.
-- **Citizen Dashboard**: Real-time overview of submitted, pending, in-progress, and resolved waste reports.
+### Citizen Operations Portal
+- **Account Registration & Authentication**: Powered by Clerk with seamless sign-up and sign-in.
+- **Citizen Dashboard**: Live metrics of submitted, pending, in-progress, and resolved waste reports.
 - **Submit Waste Complaints**:
+  - **Automatic GPS Location**: Browser automatically detects device GPS coordinates and reverse-geocodes to the street address, with seamless fallback to manual entry if location access is unavailable.
   - Categorization: Household, Plastic, Organic, Construction, Hazardous, and Other.
-  - Text location entry (address/landmark).
   - Optional photo attachment with live preview and validation (max 5 MB, JPG/PNG/WebP) stored in Supabase Storage.
   - Confirmation modal before submission to avoid accidental duplicates.
 - **Real-Time Progress Tracking**:
   - Live complaint status updates (Submitted, In Progress, Resolved, Rejected) powered by Supabase Realtime without requiring manual page reloads.
-  - View administrator remarks and resolution timelines.
+  - Inspect administrator dispatch remarks and worker cleanup verification photos.
 
 ### Administrator Portal
-- **Admin Dashboard**: Comprehensive statistics and active complaint metrics.
-- **Complaint Moderation**:
-  - Filter complaints by status and waste category.
-  - Responsive desktop table and mobile stacked card views.
-- **Status & Remarks Management**:
-  - Change complaint status (Submitted, In Progress, Resolved, Rejected).
-  - Add or update official administrator remarks.
+- **Admin Dashboard**: Comprehensive city-wide statistics and active complaint metrics.
+- **Worker Management (`/admin/workers`)**:
+  - Create and provision field worker accounts directly from the dashboard.
+  - Worker accounts are created in Clerk with the `worker` role; workers cannot register themselves.
+- **Complaint Dispatch & Moderation**:
+  - Filter complaints by status, waste category, and street name.
+  - Assign complaints to available field workers.
+  - Transition statuses and supply official operational notes.
+  - Review worker cleanup verification photos.
+
+### Field Worker Portal (`/worker`)
+- **Worker Dashboard**: Review assigned cleanup tasks with active status filter tabs.
+- **Task Inspection (`/worker/tasks/[id]`)**:
+  - Inspect citizen description, waste category, and attached photo.
+  - View site street address and GPS coordinates with direct Google Maps navigation links.
+- **Photo Verification & Task Completion**:
+  - Upload a site cleanup photo to prove the waste was cleared.
+  - Provide optional notes regarding volume cleared or disposal facility used.
+  - Marking complete automatically updates the status to **Resolved** across the citizen and admin portals.
 
 ### Visual Identity & Accessibility
-- **Design System**: Professional **Dark Green** palette with crisp off-white surfaces, deep slate typography, and consistent badge accents.
-- **Typography**: Clean **Inter** typography loaded and applied across headings, navigation, cards, tables, and buttons.
+- **Design System**: Professional **Dark Green** civic palette with crisp surfaces, deep slate typography, and consistent badge accents.
+- **Typography**: Clean **Inter** typography loaded and applied across all interfaces.
 - **Micro-Interactions**: Scalable button hover transitions and smooth page scrolling.
-- **Responsive Layout**: Fluid adaptability from 320px mobile displays up to ultra-wide desktop monitors.
-- **Zero Notification Bloat**: Inline feedback banners, form-level alerts, and dedicated confirmation modals rather than intrusive notification toasts or third-party services.
+- **Zero Notification Bloat**: Inline feedback alerts and confirmation modals rather than intrusive notification toasts.
 
 ---
 
@@ -44,9 +58,9 @@ This application provides an operations platform where citizens can report waste
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS
 - **Typography**: Inter (Google Fonts)
+- **Authentication**: Clerk (`@clerk/nextjs`)
 - **Backend & Database**: Supabase PostgreSQL
-- **Authentication**: Supabase Auth (SSR Cookie-based sessions)
-- **File Storage**: Supabase Storage (`complaint-images` bucket)
+- **File Storage**: Supabase Storage (`complaint-images` and `completion-images` buckets)
 - **Realtime**: Supabase Realtime WebSocket subscriptions
 - **Form Handling**: React Hook Form with Zod validation
 - **Icons**: Lucide React
@@ -54,80 +68,9 @@ This application provides an operations platform where citizens can report waste
 
 ---
 
-## Getting Started
+## Setup & Documentation Guides
 
-### Prerequisites
-- Node.js (v18.17+ or v20+)
-- npm (v9+)
-- A Supabase account
-
-### 1. Clone & Install Dependencies
-
-```bash
-git clone https://github.com/your-username/smart-waste-management.git
-cd smart-waste-management
-npm install
-```
-
-### 2. Configure Environment Variables
-
-Copy the example environment file:
-
-```bash
-cp .env.example .env.local
-```
-
-Open `.env.local` and add your Supabase credentials:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key-here
-```
-
-### 3. Setup Supabase Database & Storage
-
-Follow the step-by-step instructions in [`docs/SUPABASE_SETUP.md`](docs/SUPABASE_SETUP.md) to execute:
-1. `supabase/schema.sql` (Tables, Triggers, Realtime)
-2. `supabase/policies.sql` (Row Level Security & Storage permissions)
-
-### 4. Run the Local Development Server
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) in your browser.
-
----
-
-## Creating an Administrator Account
-
-New users receive the `citizen` role by default. To set up an administrator account, register normally and promote the user via SQL:
-
-See [`docs/ADMIN_SETUP.md`](docs/ADMIN_SETUP.md) for full instructions.
-
----
-
-## Deployment
-
-Deploy directly to **Vercel** with one click. Follow the instructions in [`docs/VERCEL_DEPLOYMENT.md`](docs/VERCEL_DEPLOYMENT.md).
-
-```bash
-# Build locally to test
-npm run build
-```
-
----
-
-## Project Documentation
-
-- [Supabase Setup Guide](docs/SUPABASE_SETUP.md)
-- [Admin Setup Guide](docs/ADMIN_SETUP.md)
-- [Vercel Deployment Guide](docs/VERCEL_DEPLOYMENT.md)
-- [Troubleshooting Guide](docs/TROUBLESHOOTING.md)
-
----
-
-## License
-
-MIT License.
+- [Clerk Setup Guide](docs/CLERK_SETUP.md): Step-by-step instructions for Clerk configuration and manual administrator creation.
+- [Field Worker Operations Guide](docs/WORKER_GUIDE.md): Instructions for field worker login, task execution, and verification upload.
+- [Supabase Setup Guide](docs/SUPABASE_SETUP.md): Database schema migration, storage buckets, and API credentials.
+- [Administrator Operations Guide](docs/ADMIN_SETUP.md): How administrators provision workers and dispatch tasks.

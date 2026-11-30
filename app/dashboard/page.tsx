@@ -1,8 +1,9 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { Complaint, Profile } from "@/types/database.types";
+import { getCurrentAppUser } from "@/lib/clerk/server";
+import { getServiceSupabase } from "@/lib/supabase/server";
+import { Complaint } from "@/types/database.types";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { ComplaintCard } from "@/components/complaints/ComplaintCard";
 import { Button } from "@/components/ui/Button";
@@ -24,35 +25,27 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function CitizenDashboardPage() {
-  const supabase = createClient();
+  const { appUser, role } = await getCurrentAppUser();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
+  if (!appUser) {
     redirect("/login");
   }
 
-  // Fetch citizen profile
-  const { data: profileData } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .single();
-
-  const profile = profileData as Profile | null;
-
-  // If user is admin, redirect to admin dashboard
-  if (profile?.role === "admin") {
+  // Role based redirection
+  if (role === "admin") {
     redirect("/admin");
   }
+  if (role === "worker") {
+    redirect("/worker");
+  }
+
+  const supabase = getServiceSupabase();
 
   // Fetch complaints submitted by this user
   const { data: complaintsData } = await supabase
     .from("complaints")
     .select("*")
-    .eq("user_id", user.id)
+    .eq("user_id", appUser.id)
     .order("created_at", { ascending: false });
 
   const complaints: Complaint[] = (complaintsData as Complaint[]) || [];
@@ -76,7 +69,7 @@ export default async function CitizenDashboardPage() {
               Citizen Operations Portal
             </div>
             <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-              Welcome, {profile?.full_name || "Citizen"}
+              Welcome, {appUser.full_name || "Citizen"}
             </h1>
             <p className="text-sm sm:text-base text-slate-500 max-w-xl">
               Track the live progress of your reported municipal issues or file a new

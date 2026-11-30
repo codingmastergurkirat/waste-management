@@ -35,6 +35,8 @@ export const complaintSchema = z.object({
     .trim()
     .min(3, "Location or address must be at least 3 characters")
     .max(200, "Location must be 200 characters or fewer"),
+  latitude: z.number().nullable().optional(),
+  longitude: z.number().nullable().optional(),
 });
 
 export type ComplaintFormData = z.infer<typeof complaintSchema>;
@@ -43,6 +45,7 @@ export const adminUpdateSchema = z.object({
   status: z.enum(COMPLAINT_STATUSES, {
     errorMap: () => ({ message: "Please select a valid status" }),
   }),
+  assigned_worker_id: z.string().optional().nullable(),
   admin_remarks: z
     .string()
     .trim()

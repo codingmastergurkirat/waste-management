@@ -1,15 +1,20 @@
 import { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { Complaint, Profile } from "@/types/database.types";
+import { getCurrentAppUser } from "@/lib/clerk/server";
+import { getServiceSupabase } from "@/lib/supabase/server";
+import { Complaint } from "@/types/database.types";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { AdminComplaintsList } from "@/components/admin/AdminComplaintsList";
+import { Button } from "@/components/ui/Button";
 import {
   ShieldCheck,
   FileText,
   Clock,
   RefreshCw,
   CheckCircle2,
+  HardHat,
+  Users,
 } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -20,33 +25,18 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
-  const supabase = createClient();
+  const { appUser, role } = await getCurrentAppUser();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/login?redirect=/admin");
-  }
-
-  // Verify administrator role
-  const { data: profileData } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .single();
-
-  const profile = profileData as Profile | null;
-
-  if (profile?.role !== "admin") {
+  if (!appUser || role !== "admin") {
     redirect("/dashboard?error=unauthorized");
   }
 
-  // Fetch all complaints with their reporting citizen's profile
+  const supabase = getServiceSupabase();
+
+  // Fetch all complaints with citizen details and assigned worker
   const { data: complaintsData } = await supabase
     .from("complaints")
-    .select("*, profiles(*)")
+    .select("*, users:user_id(*), assigned_worker:assigned_worker_id(*)")
     .order("created_at", { ascending: false });
 
   const complaints: Complaint[] = (complaintsData as Complaint[]) || [];
@@ -65,25 +55,23 @@ export default async function AdminDashboardPage() {
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold uppercase tracking-wider">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-800" />
-              Municipal Admin Portal
+              Municipal Operations Command
             </div>
             <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
               Administrative Operations
             </h1>
             <p className="text-sm sm:text-base text-slate-500 max-w-xl">
-              Monitor incoming citizen reports, update resolution statuses, and provide
-              official progress remarks.
+              Monitor incoming citizen reports, assign tasks to field workers, and track cleanups to completion.
             </p>
           </div>
 
-          <div className="flex items-center gap-3 bg-slate-50 px-4 py-3 rounded-2xl border border-slate-200 text-xs">
-            <div className="w-9 h-9 rounded-xl bg-emerald-900 text-white flex items-center justify-center font-bold">
-              {profile?.full_name?.charAt(0) || "A"}
-            </div>
-            <div>
-              <p className="font-bold text-slate-900">{profile?.full_name}</p>
-              <p className="text-slate-500 text-[11px]">{profile?.email}</p>
-            </div>
+          <div className="flex items-center gap-3">
+            <Link href="/admin/workers">
+              <Button variant="outline" size="md" className="gap-2">
+                <Users className="w-4 h-4 text-emerald-800" />
+                Manage Field Workers
+              </Button>
+            </Link>
           </div>
         </div>
 
@@ -105,13 +93,13 @@ export default async function AdminDashboardPage() {
             label="In Progress"
             value={inProgressCount}
             icon={RefreshCw}
-            description="Crews currently dispatched"
+            description="Assigned & crews dispatched"
           />
           <StatCard
             label="Resolved"
             value={resolvedCount}
             icon={CheckCircle2}
-            description="Completed & verified clean"
+            description="Completed & cleanup verified"
           />
         </div>
 
@@ -122,7 +110,7 @@ export default async function AdminDashboardPage() {
               Manage Complaints
             </h2>
             <p className="text-xs sm:text-sm text-slate-500">
-              Review details, filter by category or status, and update complaints.
+              Review details, filter by category or status, and assign tasks to workers.
             </p>
           </div>
 

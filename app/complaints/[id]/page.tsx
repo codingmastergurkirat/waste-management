@@ -1,7 +1,8 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentAppUser } from "@/lib/clerk/server";
+import { getServiceSupabase } from "@/lib/supabase/server";
 import { Complaint } from "@/types/database.types";
 import { RealtimeComplaintDetail } from "@/components/complaints/RealtimeComplaintDetail";
 import { ArrowLeft, AlertCircle } from "lucide-react";
@@ -18,7 +19,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
 }: ComplaintDetailPageProps): Promise<Metadata> {
-  const supabase = createClient();
+  const supabase = getServiceSupabase();
   const { data } = await supabase
     .from("complaints")
     .select("title")
@@ -38,24 +39,28 @@ export async function generateMetadata({
 export default async function ComplaintDetailPage({
   params,
 }: ComplaintDetailPageProps) {
-  const supabase = createClient();
+  const { appUser, role } = await getCurrentAppUser();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
+  if (!appUser) {
     redirect(`/login?redirect=/complaints/${params.id}`);
   }
 
-  // Fetch the complaint (RLS will automatically restrict citizen to their own)
+  const supabase = getServiceSupabase();
+
+  // Fetch the complaint with assigned worker details if any
   const { data: complaint, error } = await supabase
     .from("complaints")
-    .select("*")
+    .select("*, assigned_worker:assigned_worker_id(id, full_name, email)")
     .eq("id", params.id)
     .single();
 
-  if (error || !complaint) {
+  // Access control: admins can view all, workers can view assigned, citizens can view their own
+  const canView =
+    role === "admin" ||
+    (complaint && complaint.user_id === appUser.id) ||
+    (role === "worker" && complaint && complaint.assigned_worker_id === appUser.id);
+
+  if (error || !complaint || !canView) {
     return (
       <div className="flex-1 py-16 bg-slate-50 flex items-center justify-center px-4">
         <div className="max-w-md w-full bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-4 shadow-xs">

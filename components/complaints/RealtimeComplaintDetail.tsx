@@ -18,6 +18,9 @@ import {
   FileText,
   ZoomIn,
   MessageSquare,
+  HardHat,
+  Camera,
+  Navigation,
 } from "lucide-react";
 
 export interface RealtimeComplaintDetailProps {
@@ -28,7 +31,10 @@ export function RealtimeComplaintDetail({
   initialComplaint,
 }: RealtimeComplaintDetailProps) {
   const [complaint, setComplaint] = React.useState<Complaint>(initialComplaint);
-  const [isImageModalOpen, setIsImageModalOpen] = React.useState(false);
+  const [modalImage, setModalImage] = React.useState<{
+    url: string;
+    title: string;
+  } | null>(null);
   const [hasRealtimeUpdate, setHasRealtimeUpdate] = React.useState(false);
 
   const supabase = createClient();
@@ -85,7 +91,7 @@ export function RealtimeComplaintDetail({
 
   return (
     <div className="space-y-6">
-      {/* Realtime Live Sync Banner (Clean, static, professional) */}
+      {/* Realtime Live Sync Banner */}
       <div className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-500 shadow-xs">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-emerald-700 shrink-0" />
@@ -100,9 +106,9 @@ export function RealtimeComplaintDetail({
         )}
       </div>
 
-      {/* Main Details Card */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-8">
-        {/* Header: Title, Category & Status */}
+      {/* Main Detail Card */}
+      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-xs space-y-8">
+        {/* Header */}
         <div className="space-y-4 pb-6 border-b border-slate-100">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <span
@@ -115,65 +121,104 @@ export function RealtimeComplaintDetail({
             <StatusBadge status={complaint.status} size="lg" />
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-snug">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
             {complaint.title}
           </h1>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs sm:text-sm text-slate-500">
-            <div className="flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-emerald-800 shrink-0" />
-              <span className="font-semibold text-slate-800">{complaint.location}</span>
+          {/* Metadata Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm">
+            <div className="space-y-1">
+              <span className="text-[11px] uppercase font-bold text-slate-500 tracking-wider flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5 text-emerald-800" />
+                Location
+              </span>
+              <p className="font-semibold text-slate-900 truncate">
+                {complaint.location}
+              </p>
+              {complaint.latitude && complaint.longitude && (
+                <p className="text-[11px] text-slate-500 font-mono">
+                  GPS: {complaint.latitude.toFixed(4)}, {complaint.longitude.toFixed(4)}
+                </p>
+              )}
             </div>
-            <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
-              <span>Reported: {formatDate(complaint.created_at)}</span>
+
+            <div className="space-y-1">
+              <span className="text-[11px] uppercase font-bold text-slate-500 tracking-wider flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                Submitted
+              </span>
+              <p className="font-semibold text-slate-900">
+                {formatDate(complaint.created_at)}
+              </p>
             </div>
-            <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-slate-400 shrink-0" />
-              <span>Last update: {formatDate(complaint.updated_at)}</span>
+
+            <div className="space-y-1">
+              <span className="text-[11px] uppercase font-bold text-slate-500 tracking-wider flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 text-slate-400" />
+                Last Update
+              </span>
+              <p className="font-semibold text-slate-900">
+                {formatDate(complaint.updated_at)}
+              </p>
+            </div>
+
+            <div className="space-y-1">
+              <span className="text-[11px] uppercase font-bold text-slate-500 tracking-wider flex items-center gap-1">
+                <HardHat className="w-3.5 h-3.5 text-amber-700" />
+                Assigned Crew
+              </span>
+              <p className="font-semibold text-slate-900">
+                {complaint.assigned_worker?.full_name || "Municipal Dispatch"}
+              </p>
             </div>
           </div>
         </div>
 
-        {/* Status Stepper Progression */}
+        {/* Progress Stepper */}
         <div className="space-y-3">
-          <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+          <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+            <Clock className="w-4 h-4 text-emerald-800" />
             Resolution Progress
           </h2>
 
           {complaint.status === "Rejected" ? (
-            <div className="p-4 rounded-2xl bg-slate-100 border border-slate-300 text-slate-900 flex items-start gap-3">
-              <XCircle className="w-5 h-5 text-slate-600 shrink-0 mt-0.5" />
+            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-start gap-3">
+              <XCircle className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <h3 className="font-bold text-sm">Complaint Marked as Rejected</h3>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  This report could not be processed by municipal operations. Please review
-                  the official remarks below.
+                <h3 className="text-sm font-bold text-rose-900">
+                  Complaint Rejected
+                </h3>
+                <p className="text-xs text-rose-700">
+                  This report was reviewed by administrators and could not be serviced under standard municipal operations. Please refer to remarks below.
                 </p>
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-3 gap-2 sm:gap-4 pt-2">
-              {/* Step 1: Submitted */}
+            <div className="grid grid-cols-3 gap-2 sm:gap-4 text-center">
               <div
-                className={`p-3 sm:p-4 rounded-xl border text-center space-y-1 transition-all ${
+                className={`p-3 sm:p-4 rounded-2xl border transition-all ${
                   getStepState("Submitted") === "completed"
                     ? "bg-emerald-50/70 border-emerald-300 text-emerald-950"
                     : "bg-slate-50 border-slate-200 text-slate-400"
                 }`}
               >
-                <div className="w-7 h-7 mx-auto rounded-full bg-emerald-900 text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                <div
+                  className={`w-7 h-7 mx-auto rounded-full flex items-center justify-center font-bold text-xs shadow-xs ${
+                    getStepState("Submitted") === "completed"
+                      ? "bg-emerald-900 text-white"
+                      : "bg-slate-200 text-slate-500"
+                  }`}
+                >
                   <CheckCircle2 className="w-4 h-4" />
                 </div>
-                <p className="text-xs sm:text-sm font-bold">1. Submitted</p>
+                <p className="text-xs sm:text-sm font-bold mt-2">1. Submitted</p>
                 <p className="text-[11px] text-slate-500 hidden sm:block">
-                  Complaint logged
+                  Logged in system
                 </p>
               </div>
 
-              {/* Step 2: In Progress */}
               <div
-                className={`p-3 sm:p-4 rounded-xl border text-center space-y-1 transition-all ${
+                className={`p-3 sm:p-4 rounded-2xl border transition-all ${
                   getStepState("In Progress") === "completed"
                     ? "bg-emerald-50/70 border-emerald-300 text-emerald-950"
                     : "bg-slate-50 border-slate-200 text-slate-400"
@@ -186,17 +231,20 @@ export function RealtimeComplaintDetail({
                       : "bg-slate-200 text-slate-500"
                   }`}
                 >
-                  <RefreshCw className="w-4 h-4" />
+                  {complaint.status === "In Progress" ? (
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="w-4 h-4" />
+                  )}
                 </div>
-                <p className="text-xs sm:text-sm font-bold">2. In Progress</p>
+                <p className="text-xs sm:text-sm font-bold mt-2">2. In Progress</p>
                 <p className="text-[11px] text-slate-500 hidden sm:block">
-                  Crew dispatched
+                  Worker dispatched
                 </p>
               </div>
 
-              {/* Step 3: Resolved */}
               <div
-                className={`p-3 sm:p-4 rounded-xl border text-center space-y-1 transition-all ${
+                className={`p-3 sm:p-4 rounded-2xl border transition-all ${
                   getStepState("Resolved") === "completed"
                     ? "bg-emerald-50/70 border-emerald-300 text-emerald-950"
                     : "bg-slate-50 border-slate-200 text-slate-400"
@@ -211,7 +259,7 @@ export function RealtimeComplaintDetail({
                 >
                   <CheckCircle2 className="w-4 h-4" />
                 </div>
-                <p className="text-xs sm:text-sm font-bold">3. Resolved</p>
+                <p className="text-xs sm:text-sm font-bold mt-2">3. Resolved</p>
                 <p className="text-[11px] text-slate-500 hidden sm:block">
                   Cleanup verified
                 </p>
@@ -264,13 +312,18 @@ export function RealtimeComplaintDetail({
           {/* Right Column: Attached Photo */}
           <div className="lg:col-span-5 space-y-2 text-left">
             <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-              Attached Photo
+              Reported Waste Photo
             </h2>
             {complaint.image_url ? (
               <div className="space-y-2">
                 <div
-                  className="relative w-full h-64 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 group cursor-pointer shadow-xs"
-                  onClick={() => setIsImageModalOpen(true)}
+                  className="relative w-full h-56 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 group cursor-pointer shadow-xs"
+                  onClick={() =>
+                    setModalImage({
+                      url: complaint.image_url!,
+                      title: "Reported Waste",
+                    })
+                  }
                 >
                   <Image
                     src={complaint.image_url}
@@ -284,26 +337,65 @@ export function RealtimeComplaintDetail({
                     <span>Click to zoom</span>
                   </div>
                 </div>
-                <p className="text-[11px] text-slate-400 text-center">
-                  Click photo to inspect full resolution
-                </p>
               </div>
             ) : (
-              <div className="p-8 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-slate-400">
+              <div className="p-6 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-slate-400">
                 No photo was attached with this report.
               </div>
             )}
           </div>
         </div>
+
+        {/* Worker Completion Photo (if resolved and photo uploaded) */}
+        {complaint.completion_image_url && (
+          <div className="p-6 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-4">
+            <div className="flex items-center gap-2 text-emerald-950">
+              <Camera className="w-5 h-5 text-emerald-800" />
+              <h3 className="font-bold text-sm sm:text-base">
+                Worker Cleanup Verification Photo
+              </h3>
+              {complaint.completed_at && (
+                <span className="text-xs text-emerald-800 font-medium ml-auto">
+                  Completed on {formatDate(complaint.completed_at)}
+                </span>
+              )}
+            </div>
+
+            <div
+              className="relative w-full max-w-md h-64 rounded-xl overflow-hidden bg-white border border-emerald-300 group cursor-pointer shadow-xs"
+              onClick={() =>
+                setModalImage({
+                  url: complaint.completion_image_url!,
+                  title: "Cleanup Verification Photo",
+                })
+              }
+            >
+              <Image
+                src={complaint.completion_image_url}
+                alt="Cleanup verification"
+                fill
+                className="object-cover group-hover:scale-105 transition-transform duration-300"
+                sizes="(max-width: 768px) 100vw, 50vw"
+              />
+              <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white gap-2 font-semibold text-xs">
+                <ZoomIn className="w-4 h-4" />
+                <span>Click to zoom cleanup photo</span>
+              </div>
+            </div>
+            <p className="text-xs text-emerald-800">
+              Uploaded by municipal field personnel upon successful completion of the cleanup.
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Image Modal */}
-      {complaint.image_url && (
+      {modalImage && (
         <ImageModal
-          isOpen={isImageModalOpen}
-          onClose={() => setIsImageModalOpen(false)}
-          imageUrl={complaint.image_url}
-          title={complaint.title}
+          isOpen={!!modalImage}
+          onClose={() => setModalImage(null)}
+          imageUrl={modalImage.url}
+          title={modalImage.title}
         />
       )}
     </div>

@@ -1,80 +1,61 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { ClerkProvider } from "@clerk/nextjs";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { createClient } from "@/lib/supabase/server";
-import { Profile } from "@/types/database.types";
 
 export const metadata: Metadata = {
   title: "Smart Waste Management | Municipal Civic Operations Platform",
   description:
-    "Enterprise-grade civic infrastructure connecting citizens and municipal teams for real-time waste reporting, dispatch, and resolution tracking.",
+    "Enterprise-grade civic infrastructure connecting citizens, workers, and municipal teams for real-time waste reporting, dispatch, and resolution tracking.",
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  // Fetch the authenticated user's profile on the server so the Navbar
-  // renders the correct state (logged-in vs logged-out) on the very first
-  // paint, with no client-side flash.
-  let initialProfile: Profile | null = null;
-
-  try {
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (user) {
-      const { data } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .single();
-
-      if (data) {
-        initialProfile = data as Profile;
-      } else {
-        // Profile row missing (trigger may have failed) — build a fallback
-        // from the auth user so the Navbar still knows we are logged in.
-        initialProfile = {
-          id: user.id,
-          full_name:
-            (user.user_metadata?.full_name as string) ||
-            user.email?.split("@")[0] ||
-            "User",
-          email: user.email || "",
-          role: "citizen",
-          created_at: user.created_at,
-        };
-      }
-    }
-  } catch {
-    // If Supabase is unreachable or env vars are missing, fall back to
-    // unauthenticated state — the Navbar will recover client-side.
-  }
+  const publishableKey =
+    process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ||
+    "pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk";
 
   return (
-    <html lang="en" className="scroll-smooth">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="flex flex-col min-h-screen font-sans bg-slate-50 text-slate-900">
-        <Navbar initialProfile={initialProfile} />
-        <main className="flex-1 flex flex-col">{children}</main>
-        <Footer />
-      </body>
-    </html>
+    <ClerkProvider
+      publishableKey={publishableKey}
+      appearance={{
+        variables: {
+          colorPrimary: "#14532D",
+          colorText: "#0F172A",
+          fontFamily: "Inter, sans-serif",
+          borderRadius: "0.75rem",
+        },
+        elements: {
+          card: "shadow-xl border border-slate-200 rounded-2xl",
+          formButtonPrimary:
+            "bg-emerald-900 hover:bg-emerald-800 text-white font-semibold transition-transform hover:scale-[1.02] active:scale-[0.98]",
+          footerActionLink: "text-emerald-900 hover:text-emerald-950 font-semibold",
+        },
+      }}
+    >
+      <html lang="en" className="scroll-smooth">
+        <head>
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link
+            rel="preconnect"
+            href="https://fonts.gstatic.com"
+            crossOrigin="anonymous"
+          />
+          <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+            rel="stylesheet"
+          />
+        </head>
+        <body className="flex flex-col min-h-screen font-sans bg-slate-50 text-slate-900">
+          <Navbar />
+          <main className="flex-1 flex flex-col">{children}</main>
+          <Footer />
+        </body>
+      </html>
+    </ClerkProvider>
   );
 }
