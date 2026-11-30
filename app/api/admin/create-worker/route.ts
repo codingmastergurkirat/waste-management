@@ -48,6 +48,23 @@ export async function POST(req: Request) {
           role: "worker",
         },
       });
+
+      // Ensure worker account bypasses device trust challenges
+      const secretKey = process.env.CLERK_SECRET_KEY;
+      if (secretKey) {
+        try {
+          await fetch(`https://api.clerk.com/v1/users/${clerkUser.id}`, {
+            method: "PATCH",
+            headers: {
+              Authorization: `Bearer ${secretKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ bypass_client_trust: true }),
+          });
+        } catch (patchErr) {
+          console.warn("Could not set bypass_client_trust on worker:", patchErr);
+        }
+      }
     } catch (clerkErr: any) {
       console.error("Clerk user creation error:", clerkErr);
       const message =

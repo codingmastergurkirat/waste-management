@@ -59,7 +59,22 @@ export function CustomRegisterForm() {
         return;
       }
 
-      // Send verification code
+      // If email verification is not required by Clerk instance, finalize immediately
+      if (signUp.status === "complete") {
+        await signUp.finalize({
+          navigate: ({ decorateUrl }) => {
+            const url = decorateUrl("/auth-redirect");
+            if (url.startsWith("http")) {
+              window.location.href = url;
+            } else {
+              router.push(url);
+            }
+          },
+        });
+        return;
+      }
+
+      // Send verification code only if required by Clerk configuration
       const { error: sendError } = await signUp.verifications.sendEmailCode();
       if (sendError) {
         setError(

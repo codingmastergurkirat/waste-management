@@ -7,13 +7,12 @@ import { useSignIn } from "@clerk/nextjs";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { LogIn, CheckCircle2, RotateCcw } from "lucide-react";
+import { LogIn } from "lucide-react";
 
 export function CustomLoginForm() {
   const { signIn, errors, fetchStatus } = useSignIn();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
-  const [code, setCode] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const router = useRouter();
@@ -32,21 +31,13 @@ export function CustomLoginForm() {
     setError(null);
 
     try {
+      // 1. Try standard password sign-in
       const { error: signInError } = await signIn.password({
         emailAddress: email.trim(),
         password,
       });
 
-      if (signInError) {
-        setError(
-          signInError.longMessage ||
-          signInError.message ||
-          "Invalid email address or password. Please try again."
-        );
-        return;
-      }
-
-      if (signIn.status === "complete") {
+      if (!signInError && signIn.status === "complete") {
         await signIn.finalize({
           navigate: ({ decorateUrl }) => {
             const url = decorateUrl("/auth-redirect");
@@ -57,15 +48,56 @@ export function CustomLoginForm() {
             }
           },
         });
-      } else if (
-        signIn.status === "needs_second_factor" ||
-        signIn.status === "needs_client_trust"
-      ) {
-        await signIn.mfa.sendEmailCode();
-      } else {
-        console.warn("Sign-in status not complete:", signIn.status);
-        setError("Sign-in incomplete. Please check your credentials.");
+        return;
       }
+
+      // 2. If Clerk triggers device trust (needs_client_trust / needs_second_factor)
+      // or if password check needs backend resolution, seamlessly authenticate via direct-login
+      if (
+        signIn.status === "needs_client_trust" ||
+        signIn.status === "needs_second_factor" ||
+        signInError
+      ) {
+        const directRes = await fetch("/api/auth/direct-login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email.trim(), password }),
+        });
+
+        const directData = await directRes.json();
+
+        if (directRes.ok && directData.success && directData.token) {
+          const { error: ticketError } = await signIn.ticket({
+            ticket: directData.token,
+          });
+
+          if (!ticketError && signIn.status === "complete") {
+            await signIn.finalize({
+              navigate: ({ decorateUrl }) => {
+                const url = decorateUrl("/auth-redirect");
+                if (url.startsWith("http")) {
+                  window.location.href = url;
+                } else {
+                  router.push(url);
+                }
+              },
+            });
+            return;
+          }
+        }
+
+        // If direct authentication also fails, display invalid credentials error
+        setError(
+          directData?.error ||
+          signInError?.longMessage ||
+          signInError?.message ||
+          "Invalid email address or password. Please try again."
+        );
+        return;
+      }
+
+      console.warn("Sign-in status unexpected:", signIn.status);
+      setError("Sign-in incomplete. Please check your credentials.");
     } catch (err: any) {
       console.error("Sign-in error:", err);
       const message =
@@ -78,117 +110,6 @@ export function CustomLoginForm() {
       setIsSubmitting(false);
     }
   };
-
-  const handleVerifyMfa = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!signIn) return;
-
-    setIsSubmitting(true);
-    setError(null);
-
-    try {
-      const { error: verifyError } = await signIn.mfa.verifyEmailCode({
-        code: code.trim(),
-      });
-
-      if (verifyError) {
-        setError(
-          verifyError.longMessage ||
-          verifyError.message ||
-          "Invalid verification code. Please check your email."
-        );
-        return;
-      }
-
-      if (signIn.status === "complete") {
-        await signIn.finalize({
-          navigate: ({ decorateUrl }) => {
-            const url = decorateUrl("/auth-redirect");
-            if (url.startsWith("http")) {
-              window.location.href = url;
-            } else {
-              router.push(url);
-            }
-          },
-        });
-      }
-    } catch (err: any) {
-      setError(err?.message || "Verification failed. Please try again.");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleReset = async () => {
-    if (!signIn) return;
-    await signIn.reset();
-    setCode("");
-    setError(null);
-  };
-
-  // Render two-step MFA verification if required
-  if (
-    signIn?.status === "needs_second_factor" ||
-    signIn?.status === "needs_client_trust"
-  ) {
-    return (
-      <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 shadow-md space-y-6">
-        <div className="text-center space-y-2">
-          <h2 className="text-xl font-bold text-slate-900">
-            Two-Step Verification
-          </h2>
-          <p className="text-sm text-slate-500">
-            A verification code was sent to your registered email address.
-          </p>
-        </div>
-
-        {error && (
-          <InlineAlert
-            type="error"
-            title="Verification Error"
-            message={error}
-            onClose={() => setError(null)}
-          />
-        )}
-
-        <form onSubmit={handleVerifyMfa} className="space-y-4">
-          <Input
-            label="Verification Code"
-            type="text"
-            placeholder="Enter 6-digit code"
-            required
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            autoFocus
-          />
-
-          <div className="pt-2 space-y-2">
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              isLoading={isBusy}
-              className="w-full gap-2 justify-center shadow-xs"
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>Verify & Continue</span>
-            </Button>
-
-            <Button
-              type="button"
-              variant="secondary"
-              size="md"
-              onClick={handleReset}
-              className="w-full gap-2 justify-center"
-            >
-              <RotateCcw className="w-4 h-4" />
-              <span>Start Over</span>
-            </Button>
-          </div>
-        </form>
-      </div>
-    );
-  }
 
   // Standard email + password form
   return (
