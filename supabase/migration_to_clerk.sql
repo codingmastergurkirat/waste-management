@@ -2,23 +2,22 @@
 -- SMART WASTE MANAGEMENT - MIGRATION TO CLERK AUTH & SUPABASE DATABASE
 -- ==============================================================================
 -- This script migrates your database from Supabase Auth (auth.users) to Clerk.
--- It removes the old profiles table and auth triggers, and sets up:
+-- It removes the old profiles table, auth triggers, and RLS policies, and sets up:
 -- 1. public.users (keyed by clerk_id) with roles: citizen, worker, admin
 -- 2. public.complaints (supports assigned worker, lat/lng, completion photo)
 -- 3. public.task_assignments (tracks worker assignment history)
 -- 4. Storage buckets for complaints and completion images
 -- ==============================================================================
 
--- 1. Drop existing auth triggers and functions if they exist
-DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
-DROP FUNCTION IF EXISTS public.handle_new_user();
-DROP FUNCTION IF EXISTS public.is_admin();
-
--- 2. Drop existing tables if re-initializing or migrating
--- (Drop complaints and old profiles if present)
+-- 1. Drop existing tables if re-initializing or migrating (CASCADE drops dependent policies and FKs)
 DROP TABLE IF EXISTS public.task_assignments CASCADE;
 DROP TABLE IF EXISTS public.complaints CASCADE;
 DROP TABLE IF EXISTS public.profiles CASCADE;
+
+-- 2. Drop existing auth triggers and functions with CASCADE to prevent dependency errors
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+DROP FUNCTION IF EXISTS public.handle_new_user() CASCADE;
+DROP FUNCTION IF EXISTS public.is_admin() CASCADE;
 
 -- 3. Create public.users table (managed via Clerk Auth)
 CREATE TABLE IF NOT EXISTS public.users (
