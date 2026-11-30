@@ -1,10 +1,10 @@
 import { Metadata } from "next";
 import { SignIn } from "@clerk/nextjs";
-import { Recycle, ShieldCheck, HardHat, User } from "lucide-react";
+import { Recycle } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Authorized Sign In | Smart Waste Management",
-  description: "Sign in as a Citizen, Municipal Worker, or Administrator.",
+  title: "Sign In | Smart Waste Management",
+  description: "Sign in to your Smart Waste Management account.",
 };
 
 export default function LoginPage() {
@@ -17,30 +17,14 @@ export default function LoginPage() {
             <Recycle className="w-6 h-6 text-emerald-100" />
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Municipal Access Portal
+            Sign In
           </h1>
           <p className="text-sm text-slate-500">
-            Sign in to access your role-based operations dashboard.
+            Welcome back. Please enter your credentials to continue.
           </p>
         </div>
 
-        {/* Role guidance banner */}
-        <div className="grid grid-cols-3 gap-2 p-1.5 bg-slate-100 rounded-xl text-center text-xs border border-slate-200">
-          <div className="p-2 rounded-lg bg-white shadow-2xs font-semibold text-slate-900 flex flex-col items-center gap-1">
-            <User className="w-4 h-4 text-emerald-800" />
-            <span>Citizen</span>
-          </div>
-          <div className="p-2 rounded-lg bg-white shadow-2xs font-semibold text-slate-900 flex flex-col items-center gap-1">
-            <HardHat className="w-4 h-4 text-emerald-800" />
-            <span>Worker</span>
-          </div>
-          <div className="p-2 rounded-lg bg-white shadow-2xs font-semibold text-slate-900 flex flex-col items-center gap-1">
-            <ShieldCheck className="w-4 h-4 text-emerald-800" />
-            <span>Admin</span>
-          </div>
-        </div>
-
-        {/* Clerk Sign In component */}
+        {/* Clerk Sign In Component */}
         <div className="flex justify-center">
           <SignIn
             path="/login"
@@ -55,10 +39,6 @@ export default function LoginPage() {
             }}
           />
         </div>
-
-        <p className="text-xs text-center text-slate-400">
-          Workers must use credentials provisioned by municipal supervisors.
-        </p>
       </div>
     </div>
   );

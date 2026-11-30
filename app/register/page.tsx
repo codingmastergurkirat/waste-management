@@ -1,10 +1,10 @@
 import { Metadata } from "next";
 import { SignUp } from "@clerk/nextjs";
-import { Recycle, UserCheck } from "lucide-react";
+import { Recycle } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Citizen Registration | Smart Waste Management",
-  description: "Create a citizen account to report waste and track cleanups.",
+  title: "Create Account | Smart Waste Management",
+  description: "Sign up for a Smart Waste Management account to report waste and track cleanups.",
 };
 
 export default function RegisterPage() {
@@ -17,22 +17,14 @@ export default function RegisterPage() {
             <Recycle className="w-6 h-6 text-emerald-100" />
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Create Citizen Account
+            Create Account
           </h1>
           <p className="text-sm text-slate-500">
-            Sign up to report unattended waste, track resolutions, and keep neighborhoods clean.
+            Sign up to report waste issues, request cleanups, and track neighborhood resolutions.
           </p>
         </div>
 
-        {/* Notice for workers & admins */}
-        <div className="p-3 bg-emerald-50/80 rounded-xl border border-emerald-200 text-xs text-emerald-900 flex items-start gap-2">
-          <UserCheck className="w-4 h-4 text-emerald-800 shrink-0 mt-0.5" />
-          <span>
-            <strong>Citizen registration:</strong> Municipal workers and administrative staff accounts are provisioned directly by the city administrator.
-          </span>
-        </div>
-
-        {/* Clerk Sign Up component */}
+        {/* Clerk Sign Up Component */}
         <div className="flex justify-center">
           <SignUp
             path="/register"
